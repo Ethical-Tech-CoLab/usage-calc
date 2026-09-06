@@ -111,6 +111,42 @@ def cmd_build(args):
     return 0
 
 
+def cmd_personal(args):
+    from .personal import build_personal, render_personal
+
+    root = find_root(args.root)
+    scan_roots = args.scan_root or [os.path.dirname(root)]
+    data = build_personal(
+        db=args.db,
+        scan_roots=scan_roots,
+        contrib_dirs=args.contrib_dir,
+        github_users=args.github_user,
+        github=not args.no_github,
+    )
+    out_json = args.out or os.path.join(root, "usage", "personal-data.json")
+    out_html = args.dashboard or os.path.join(
+        root, "usage", "personal-dashboard.html")
+    directory = os.path.dirname(os.path.abspath(out_json))
+    if directory and not os.path.isdir(directory):
+        os.makedirs(directory)
+    with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, indent=1)
+        fh.write("\n")
+    render_personal(data, out_html)
+    print("personal history")
+    print("  %d repositories observed; %d with local Copilot usage"
+          % (len(data["portfolio"]),
+             sum(1 for r in data["portfolio"] if r["copilot_requests"])))
+    print("  %d sessions, %d requests, $%s list-price equivalent"
+          % (data["local"]["sessions"], data["local"]["totals"]["requests"],
+             data["local"]["totals"]["usd"]))
+    print("  %d non-GitHub or unresolved workspaces"
+          % len(data["non_github"]))
+    print("  wrote %s" % out_json)
+    print("  rendered %s" % out_html)
+    return 0
+
+
 def cmd_plan(args):
     from .metrics import daily
     from .store import load_events, pick_session
@@ -253,6 +289,23 @@ def main(argv=None):
                         "discarding any local styling")
     p.add_argument("--no-html", action="store_true", help="JSON only")
     p.set_defaults(fn=cmd_build)
+
+    p = sub.add_parser(
+        "personal",
+        help="build an all-repository dashboard for the current user")
+    p.add_argument("--root")
+    p.add_argument("--db", default=None)
+    p.add_argument("--scan-root", action="append",
+                   help="local root to scan for Git worktrees; repeatable")
+    p.add_argument("--contrib-dir", action="append",
+                   help="directory of exports from another machine; repeatable")
+    p.add_argument("--github-user", action="append",
+                   help="GitHub login to include; repeatable")
+    p.add_argument("--no-github", action="store_true",
+                   help="build from local history without querying GitHub")
+    p.add_argument("--out", help="where to write the JSON payload")
+    p.add_argument("--dashboard", help="where to write the HTML dashboard")
+    p.set_defaults(fn=cmd_personal)
 
     p = sub.add_parser("export", help="export this machine's usage for another to merge")
     p.add_argument("rest", nargs="*")

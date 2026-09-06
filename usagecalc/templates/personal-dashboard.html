@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal AI-assisted work history</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f4ef;--surface:#fff;--soft:#f1eee8;--text:#242424;--muted:#666;--line:#d9d4cc;--accent:#8f1d49;--link:#006fc4;--warn:#a35b00;--ok:#237a3b}
+@media(prefers-color-scheme:dark){:root{--bg:#292827;--surface:#343231;--soft:#3d3a37;--text:#eee;--muted:#bbb;--line:#595550;--accent:#ff94b0;--link:#73b8ff;--warn:#ffbf69;--ok:#75d18b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",Aptos,sans-serif}a{color:var(--link)}code,.num{font-family:Consolas,monospace}.wrap{width:min(1500px,94vw);margin:auto}header{padding:42px 0 26px;border-bottom:1px solid var(--line);background:var(--surface)}h1{margin:0 0 8px;font-size:clamp(2rem,4vw,3.4rem);line-height:1.05}h2{margin:0 0 5px;font-size:1.35rem}h3{margin:18px 0 5px}.sub,.muted{color:var(--muted)}.privacy{border-left:4px solid var(--warn);background:var(--soft);padding:12px 16px;margin-top:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-top:20px}.stat,.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}.stat{padding:15px}.stat b{font-size:1.55rem;display:block}.stat span{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}main{padding:26px 0 70px}.card{padding:22px 24px;margin-bottom:20px}.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}.controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.controls input,.controls select{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}.controls input{min-width:260px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.87rem}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);position:sticky;top:0;background:var(--surface)}th.num,td.num{text-align:right;white-space:nowrap}.badge{display:inline-block;padding:1px 7px;border:1px solid var(--line);border-radius:999px;font-size:.7rem;color:var(--muted);margin-right:4px}.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.bars{margin-top:14px}.bar{display:grid;grid-template-columns:minmax(90px,180px) 1fr 110px;gap:10px;align-items:center;margin:7px 0}.track{height:13px;background:var(--soft);border-radius:5px;overflow:hidden}.fill{display:block;height:100%;background:var(--accent)}.note{border-left:3px solid var(--accent);padding:9px 13px;background:var(--soft);margin-top:14px}.limitations li{margin-bottom:10px}.empty{color:var(--muted);font-style:italic}@media(max-width:800px){.split{grid-template-columns:1fr}.bar{grid-template-columns:100px 1fr 80px}.card{padding:18px 14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="muted">usage-calc / personal scope</div>
+  <h1>Personal AI-assisted work history</h1>
+  <p class="sub" id="lede"></p>
+  <div class="privacy"><strong>Personal data.</strong> This self-contained file can name private repositories and local workspaces. Review it before sharing.</div>
+  <div class="grid" id="hero"></div>
+</div></header>
+<main class="wrap">
+  <section class="card">
+    <h2>What history is available?</h2>
+    <p class="sub">The two timelines have different provenance and different starting points.</p>
+    <div class="split" id="history"></div>
+  </section>
+
+  <section class="card">
+    <h2>Repository portfolio</h2>
+    <p class="sub">Union of GitHub-attributed contributions, measured local Copilot sessions, and repositories resolved from local worktrees. A zero is measured; an em dash is unknown.</p>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Filter repositories">
+      <select id="scope"><option value="">All scopes</option><option>personal</option><option>organization</option><option>external</option><option>unclassified</option></select>
+      <select id="evidence"><option value="">All evidence</option><option value="copilot">Local Copilot usage</option><option value="github">GitHub contribution</option><option value="checkout">Local checkout</option></select>
+    </div>
+    <div class="scroll"><table id="repos"></table></div>
+    <div class="note" id="repoNote"></div>
+  </section>
+
+  <section class="card">
+    <h2>GitHub activity over time</h2>
+    <p class="sub">Contributions attributed by GitHub to the authenticated account(s), split into calendar-year API windows.</p>
+    <div class="bars" id="yearBars"></div>
+    <div class="scroll"><table id="years"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Measured Copilot use in the available ledgers</h2>
+    <p class="sub">Locally retained sessions and any supplied exports are pooled before time intervals are calculated.</p>
+    <div class="split"><div><h3>Models by list-price equivalent</h3><div class="bars" id="models"></div></div><div><h3>Daily requests</h3><div class="bars" id="days"></div></div></div>
+    <div class="note">Model duration is measured from request intervals. Human time is not shown here: request gaps cannot establish attention, reading, typing, meetings, or manual work.</div>
+  </section>
+
+  <section class="card">
+    <h2>Work not cleanly represented by a GitHub repository</h2>
+    <p class="sub">These retained sessions were not attributable to a GitHub remote. They remain in the measured totals instead of disappearing.</p>
+    <div class="scroll"><table id="local"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Content and interpretation limitations</h2>
+    <ol class="limitations" id="limits"></ol>
+  </section>
+</main>
+<script>
+const DATA=/*USAGE*/null/*USAGE*/;
+const $=id=>document.getElementById(id);
+const n=x=>Number(x||0).toLocaleString("en-US");
+const money=x=>"$"+Number(x||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=x=>x?new Date(x).toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"}):"\u2014";
+const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function table(el,cols,rows){
+  el.innerHTML="<thead><tr>"+cols.map(c=>`<th class="${c.num?"num":""}">${esc(c.label)}</th>`).join("")+"</tr></thead><tbody>"+
+    rows.map(r=>"<tr>"+cols.map(c=>`<td class="${c.num?"num":""}">${c.raw?r[c.key]:esc(r[c.key])}</td>`).join("")+"</tr>").join("")+"</tbody>";
+}
+function bars(el,rows,label,value,text){
+  const max=Math.max(1,...rows.map(value));
+  el.innerHTML=rows.map(r=>`<div class="bar"><span title="${esc(label(r))}">${esc(label(r))}</span><span class="track"><i class="fill" style="width:${100*value(r)/max}%"></i></span><span class="num">${esc(text(r))}</span></div>`).join("");
+}
+const L=DATA.local,T=L.totals,G=DATA.github,P=DATA.portfolio;
+const ghRepos=P.filter(r=>r.github_visible).length;
+const measuredRepos=P.filter(r=>r.copilot_requests).length;
+$("lede").textContent=`Generated ${date(DATA.generated_at)} from available Copilot ledger data and GitHub history visible to ${G.accounts.map(a=>"@"+a.login).join(", ")||"no authenticated account"}.`;
+$("hero").innerHTML=[
+  [P.length,"repositories observed"],[ghRepos,"GitHub-visible repositories"],[measuredRepos,"repositories with local AI usage"],
+  [n(T.requests),"Copilot requests"],[n(Object.values(T.tokens).reduce((a,b)=>a+b,0)-T.tokens.reasoning),"billed tokens"],[money(T.usd),"list-price equivalent"]
+].map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+const accountStart=G.accounts.map(a=>a.created_at).sort()[0];
+$("history").innerHTML=`
+<div><h3>GitHub-attributed history</h3><p><strong>${date(accountStart)}</strong> to ${date(DATA.generated_at)}</p><p class="muted">The earliest boundary is account creation, not necessarily the first contribution. ${n(G.restricted_total)} restricted contributions are counted by GitHub but cannot be assigned to a repository in this file.</p></div>
+<div><h3>Measured Copilot history</h3><p>Sessions: <strong>${date(L.first_session)}</strong> to ${date(L.last_session)}</p><p>Usage rows: <strong>${date(L.first_usage)}</strong> to ${date(L.last_usage)}</p><p class="muted">${n(L.sessions)} retained or imported sessions (${n(L.contributions.sessions_added)} imported); ${n(L.sessions-L.sessions_with_usage)} predate or lack usage rows. This machine found ${n(L.checkouts.found)} Git worktrees under the configured scan roots.</p></div>`;
+function contribution(r){return r.commits+r.issues+r.pull_requests+r.reviews}
+function repoRows(){
+  const q=$("search").value.toLowerCase(),s=$("scope").value,e=$("evidence").value;
+  const rows=P.filter(r=>(!q||r.name.toLowerCase().includes(q))&&(!s||r.scope===s)&&
+    (!e||(e==="copilot"&&r.copilot_requests)||(e==="github"&&contribution(r))||(e==="checkout"&&r.local_checkout)));
+  table($("repos"),[
+    {key:"repo",label:"Repository",raw:true},{key:"scope",label:"Scope"},{key:"activity",label:"GitHub activity",num:true},
+    {key:"requests",label:"Copilot requests",num:true},{key:"cost",label:"List price",num:true},{key:"last",label:"Last observed"}
+  ],rows.map(r=>({repo:`<a href="${esc(r.url)}">${esc(r.name)}</a><br>`+
+      (r.private===true?'<span class="badge warn">private</span>':r.private===false?'<span class="badge">public</span>':'<span class="badge">visibility unknown</span>')+
+      (r.local_checkout?'<span class="badge ok">local checkout</span>':""),
+    scope:r.scope||"unclassified",
+    activity:contribution(r)?`${n(r.commits)} C / ${n(r.pull_requests)} PR / ${n(r.issues)} I / ${n(r.reviews)} R`:(r.github_visible?"0":"\u2014"),
+    requests:r.copilot_sessions?n(r.copilot_requests):"\u2014",cost:r.copilot_sessions?money(r.copilot_usd):"\u2014",
+    last:date([r.last_contribution,r.last_usage].filter(Boolean).sort().pop())})));
+  $("repoNote").textContent=`Showing ${rows.length} of ${P.length} repositories. C = commits, PR = pull requests, I = issues, R = reviews. GitHub zeros mean no contribution of that type was returned in the queried history; em dashes mean that source could not measure it.`;
+}
+["search","scope","evidence"].forEach(id=>$(id).addEventListener("input",repoRows));repoRows();
+const years=G.years.filter(y=>y.commits+y.issues+y.pull_requests+y.reviews+y.restricted);
+bars($("yearBars"),years,r=>String(r.year),r=>r.commits+r.issues+r.pull_requests+r.reviews,r=>n(r.commits+r.issues+r.pull_requests+r.reviews));
+table($("years"),[
+  {key:"year",label:"Year"},{key:"commits",label:"Commits",num:true},{key:"prs",label:"Pull requests",num:true},
+  {key:"issues",label:"Issues",num:true},{key:"reviews",label:"Reviews",num:true},{key:"restricted",label:"Restricted",num:true}
+],years.map(r=>({year:r.year,commits:n(r.commits),prs:n(r.pull_requests),issues:n(r.issues),reviews:n(r.reviews),restricted:n(r.restricted)})));
+bars($("models"),L.models.slice().sort((a,b)=>b.nano_aiu-a.nano_aiu).slice(0,12),r=>r.model,r=>r.nano_aiu,r=>money(r.usd));
+bars($("days"),L.days.rows.slice(-30),r=>date(r.date),r=>r.requests,r=>n(r.requests));
+const local=DATA.non_github;
+if(local.length)table($("local"),[
+  {key:"name",label:"Workspace"},{key:"kind",label:"Classification"},{key:"sessions",label:"Sessions",num:true},
+  {key:"requests",label:"Requests",num:true},{key:"cost",label:"List price",num:true},{key:"last",label:"Last usage"}
+],local.map(r=>({name:r.name,kind:r.kind.replace("_"," "),sessions:n(r.sessions),requests:n(r.requests),cost:money(r.usd),last:date(r.last_usage)})));
+else $("local").outerHTML='<p class="empty">Every retained session resolved to a GitHub repository.</p>';
+$("limits").innerHTML=DATA.limitations.map(([a,b])=>`<li><strong>${esc(a)}.</strong> ${esc(b)}</li>`).join("");
+</script>
+</body>
+</html>

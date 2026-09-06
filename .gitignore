@@ -4,3 +4,5 @@
 dist/
 build/
 .venv/
+/usage/personal-data.json
+/usage/personal-dashboard.html

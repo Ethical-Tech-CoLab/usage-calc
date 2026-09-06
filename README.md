@@ -6,6 +6,7 @@
 - [Install](#install)
 - [Use it in five minutes](#use-it-in-five-minutes)
 - [Working across more than one machine](#working-across-more-than-one-machine)
+- [A personal dashboard across repositories](#a-personal-dashboard-across-repositories)
 - [What the numbers mean](#what-the-numbers-mean)
 - [Two aggregations that look obvious and are wrong](#two-aggregations-that-look-obvious-and-are-wrong)
 - [What is retained, and what that does not establish](#what-is-retained-and-what-that-does-not-establish)
@@ -168,6 +169,42 @@ cross-machine ones. Both readings are published, and the verifier asserts
 **What found the original bug: two cards on the same page disagreeing by nine
 minutes about the same quantity.** No assertion caught it, because both cards
 were internally consistent.
+
+## A personal dashboard across repositories
+
+`usage-calc personal` builds a second, person-wide view. It pools every retained
+Copilot session on the current machine, resolves repository-less sessions against
+local Git remotes, and joins those measurements to the contribution history visible
+to the currently authenticated GitHub CLI account:
+
+```bash
+usage-calc personal
+# Search more than one local workspace root, or include an additional login:
+usage-calc personal --scan-root C:\Dev --scan-root D:\work --github-user octocat
+# Merge the privacy-limited exports produced on another machine:
+usage-calc personal --contrib-dir D:\copilot-exports
+```
+
+Contribution files are de-duplicated by session ID against the live store and each
+other. The outputs are `usage/personal-data.json` and a self-contained
+`usage/personal-dashboard.html`. No prompt text, response text, file contents, or
+todo titles are included.
+
+The two timelines are deliberately kept separate. GitHub can report attributed
+repository activity as far back as the account's creation, subject to token
+visibility and attribution. Measured requests, tokens, model time, and list-price
+equivalent begin only at the oldest usage row retained in the local Copilot store.
+The oldest session can be earlier than that row because usage recording was added
+after session recording.
+
+Repository presence is evidence, not authorship: a checkout does not prove a
+contribution, and a contribution can exist without a checkout. Sessions that cannot
+be assigned to GitHub remain in a separate non-GitHub/unresolved table and still
+count toward the local usage total.
+
+Review the generated file before publishing it. A personal build can name private
+repositories, inaccessible work identities, and local workspace names, and the data
+is embedded in the HTML even if a visible row is hidden with CSS.
 
 ---
 
@@ -423,6 +460,7 @@ Take the new template with `git merge-file`, not with `--fresh` — see
 | `usage-calc init` | Write a `usage-calc.json` into the current project |
 | `usage-calc sessions` | List what the local store holds, with request counts |
 | `usage-calc build` | Generate the JSON payload and the dashboard |
+| `usage-calc personal` | Join every local session to visible GitHub contribution history |
 | `usage-calc plan` | How much of the billed work happened on a day with a plan |
 | `usage-calc export` | Export this machine's usage for another machine to merge |
 | `usage-calc query` | What has this machine been doing lately, across all projects |
