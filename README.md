@@ -508,6 +508,8 @@ work without provider-specific changes.
 Both Copilot dashboard commands include a `resources` JSON object and an electricity
 and water panel, based on OpenAI's
 [December 9, 2026 publication](https://openai.com/index/how-much-water-and-electricity-does-ai-use/).
+The configurable receipt names and links the OpenAI study directly beneath its
+resource-section heading, before the eligibility counts and expandable details.
 The study sampled **July 2026 ChatGPT and Codex queries**, covering just over a
 quarter of OpenAI's inference capacity:
 

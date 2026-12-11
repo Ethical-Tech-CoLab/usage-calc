@@ -64,7 +64,8 @@
   </section>
 
   <section class="chapter" id="resources-section">
-    <div class="chapter-head"><div><span class="section-no">02 / Keep the assumptions visible</span><h2>Clocks are not power meters.</h2></div><span class="pill">Estimate, not measured</span></div>
+    <div class="chapter-head"><div><span class="section-no">02 / Keep the assumptions visible</span><h2>Clocks are not power meters.</h2></div></div>
+    <p class="sub" id="resourceBasis" hidden>Estimate, not measured, based on: <a id="resourceStudy">OpenAI study</a></p>
     <p class="sub" id="resourceCoverage"></p>
     <div class="two-col" id="resourceHighlights">
       <article class="panel"><span class="kicker">Electricity / published mean proxy</span><div class="resource-value" id="energyValue"></div><p class="sub">Energy consumption, not instantaneous power in watts. Applied to eligible records only.</p></article>
@@ -163,8 +164,9 @@ function render(){
   table("metrics",["Metric","Complete total","Known-record subtotal","Coverage"],Object.entries(M).map(([key,m])=>[names[key]||key,key==="cost_usd"?money(m.value):n(m.value),key==="cost_usd"?money(m.known_sum):n(m.known_sum),`${m.known_records} / ${m.records}`]));
   const R=current.resources;
   $("resourceCoverage").textContent=`${n(current.resource_coverage.eligible_records)} eligible records; ${n(current.resource_coverage.excluded_records)} excluded. ${current.resource_coverage.note}`;
-  $("resourceHighlights").hidden=!R;$("resourceUnavailable").hidden=!!R;$("resourceDetails").hidden=!R;
+  $("resourceHighlights").hidden=!R;$("resourceUnavailable").hidden=!!R;$("resourceDetails").hidden=!R;$("resourceBasis").hidden=!R;
   if(R){
+    $("resourceStudy").href=R.source.url;
     const mean=R.scenarios.find(s=>s.statistic==="mean");$("energyValue").replaceChildren(node("b",n(mean.electricity_kwh)),node("span"," kWh"));$("directWater").textContent=n(mean.data_center_water_l)+" L";$("gridWater").textContent=n(mean.electricity_water_l_us)+" L";
     table("resources",["Per-query scenario","Electricity (kWh)","Data-center water (L)","Grid water (L, US proxy)"],R.scenarios.map(s=>[s.label,n(s.electricity_kwh),n(s.data_center_water_l),n(s.electricity_water_l_us)]));
     const a=node("a",R.source.title);a.href=R.source.url;$("source").replaceChildren(a,node("span"," / study "+R.source.study_period));list("resourceNotes",R.assumptions);
