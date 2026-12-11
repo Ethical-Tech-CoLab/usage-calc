@@ -1,0 +1,20 @@
+{
+  "provider": "copilot",
+  "source": null,
+  "sample": true,
+  "out": "dashboard-data.json",
+  "dashboard": "dashboard.html",
+  "branding": {
+    "preset": "colab",
+    "theme": "system",
+    "organization": "Ethical Tech CoLab",
+    "project": "Your project",
+    "title": "What did it take to build this?",
+    "subtitle": "A copyable receipt for model use, cost, and resource assumptions.",
+    "mark": "ETC",
+    "home_url": null,
+    "logo": null,
+    "accent_light": null,
+    "accent_dark": null
+  }
+}

@@ -13,3 +13,4 @@ build/
 /usage/openai-api-*
 /usage/anthropic-api-*
 /usage/gemini-api-*
+/usage/starter/

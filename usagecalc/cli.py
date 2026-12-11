@@ -183,16 +183,30 @@ def cmd_providers(args):
 
 
 def cmd_collect(args):
+    from .presentation import read_dashboard_config
     from .provider_report import (PROVIDER_TEMPLATE_MARKER, build_provider_report,
                                   render_provider_report)
 
+    config_path = getattr(args, "config", None)
+    config = read_dashboard_config(config_path) if config_path else {}
+    provider = args.provider or config.get("provider") or DEFAULT_PROVIDER
+    source = args.source if args.source is not None else config.get("source")
     root = find_root(args.root)
-    data = build_provider_report(
-        provider=args.provider, source=args.source,
-        session=getattr(args, "session", None), cwd=getattr(args, "cwd", None))
-    stem = args.provider
-    out_json = args.out or os.path.join(root, "usage", stem + "-data.json")
-    out_html = args.dashboard or os.path.join(root, "usage", stem + "-dashboard.html")
+    if config.get("sample", False):
+        from .sample import sample_dashboard
+
+        if (source is not None or getattr(args, "session", None) or
+                getattr(args, "cwd", None) or config.get("session") or config.get("cwd")):
+            raise StoreError("sample mode cannot read or filter local usage; set sample=false first")
+        data = sample_dashboard(provider)
+    else:
+        data = build_provider_report(
+            provider=provider, source=source,
+            session=getattr(args, "session", None) or config.get("session"),
+            cwd=getattr(args, "cwd", None) or config.get("cwd"))
+    out_json = args.out or config.get("out") or os.path.join(root, "usage", provider + "-data.json")
+    out_html = args.dashboard or config.get("dashboard") or os.path.join(
+        root, "usage", provider + "-dashboard.html")
     if (not getattr(args, "no_html", False) and os.path.exists(out_html)
             and not getattr(args, "fresh", False)):
         with open(out_html, encoding="utf-8") as fh:
@@ -210,8 +224,21 @@ def cmd_collect(args):
                                    for k, v in data["totals"]["units"].items()))
     print("  wrote %s" % out_json)
     if not getattr(args, "no_html", False):
-        render_provider_report(data, out_html)
+        render_provider_report(data, out_html, brand=config.get("branding"))
         print("  rendered %s" % out_html)
+    return 0
+
+
+def cmd_sample(args):
+    from .sample import create_sample
+
+    paths = create_sample(args.output, provider=args.provider, preset=args.brand,
+                          theme=args.theme)
+    print("SYNTHETIC SAMPLE: no local accounts or usage stores were read.")
+    for path in paths:
+        print("  wrote %s" % path)
+    print("Copy this directory. Edit dashboard-config.json, then run:")
+    print('  usage-calc collect --config "%s"' % paths[0])
     return 0
 
 
@@ -351,7 +378,8 @@ def main(argv=None):
 
     p = sub.add_parser("collect", help="build a capability-aware provider usage report")
     p.add_argument("--root")
-    p.add_argument("--provider", default=DEFAULT_PROVIDER)
+    p.add_argument("--config", help="portable dashboard JSON; paths resolve relative to this file")
+    p.add_argument("--provider", help="override configured provider (default: copilot)")
     p.add_argument("--source", help="local file or directory; Copilot uses its local DB by default")
     p.add_argument("--session")
     p.add_argument("--cwd")
@@ -361,6 +389,15 @@ def main(argv=None):
     p.add_argument("--fresh", action="store_true",
                    help="allow replacing an existing non-provider dashboard")
     p.set_defaults(fn=cmd_collect)
+
+    from .presentation import BRAND_PRESETS, THEMES
+
+    p = sub.add_parser("sample", help="create a copyable, brandable sample dashboard")
+    p.add_argument("--output", default=os.path.join("usage", "starter"))
+    p.add_argument("--provider", default=DEFAULT_PROVIDER)
+    p.add_argument("--brand", choices=BRAND_PRESETS, default="colab")
+    p.add_argument("--theme", choices=THEMES, default="system")
+    p.set_defaults(fn=cmd_sample)
 
     p = sub.add_parser("build", help="generate the data and the dashboard")
     p.add_argument("--root")

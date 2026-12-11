@@ -1,56 +1,210 @@
 <!doctype html>
-<!--usage-calc-provider-template:1-->
+<!--usage-calc-provider-template:2-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Provider usage report</title>
+<meta name="description" content="A transparent, configurable receipt for AI model usage and resource assumptions.">
+<title>AI usage receipt</title>
 <style>
-:root{color-scheme:light dark;--bg:#f7f4ef;--surface:#fff;--text:#242424;--muted:#666;--line:#d9d4cc;--accent:#8f1d49}
-@media(prefers-color-scheme:dark){:root{--bg:#292827;--surface:#343231;--text:#eee;--muted:#bbb;--line:#595550;--accent:#ff94b0}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",sans-serif}main{max-width:1450px;margin:auto;padding:28px 3vw 60px}h1{line-height:1.15}h2{font-size:1.3rem}section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0}.sub{color:var(--muted)}.note{border-left:4px solid var(--accent);padding:10px 16px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.87rem}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{white-space:nowrap}td.num{text-align:right;font-variant-numeric:tabular-nums}a{color:var(--accent)}li{margin:8px 0}code{font-family:Consolas,monospace}
+:root{color-scheme:light;--bg:#f6f3f8;--surface:#fff;--soft:#eee9f2;--text:#272131;--muted:#62596f;--line:#d6cddd;--accent:#624180;--field:#21162e;--field-text:#f9f4ff;--signal:#d5ef91;--heading:system-ui,"Segoe UI",sans-serif;--radius:12px}
+:root[data-brand="silencing-the-span"]{--bg:#f7f4ef;--surface:#fff;--soft:#f0e9e5;--text:#242424;--muted:#635a58;--line:#d9d1cc;--accent:#b11f4b;--field:#282020;--signal:#ffb6c8;--radius:9px}
+:root[data-brand="earth-titans"]{--bg:#f6f5ee;--surface:#fffef8;--soft:#e8ecdf;--text:#172e2d;--muted:#4e6460;--line:#cbd2c8;--accent:#164b42;--field:#102a2a;--signal:#def499;--heading:Georgia,"Times New Roman",serif;--radius:5px}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#17121e;--surface:#241b2f;--soft:#30243c;--text:#f3eefb;--muted:#c1b6cf;--line:#51425f;--accent:#c8f04b;--field:#120c1a}
+:root[data-brand="silencing-the-span"][data-theme="dark"]{--bg:#302d2c;--surface:#242323;--soft:#3b3033;--text:#f1e9e6;--muted:#c7b9b8;--line:#645351;--accent:#fd8ea1;--field:#1c1818}
+:root[data-brand="earth-titans"][data-theme="dark"]{--bg:#102321;--surface:#193430;--soft:#25423b;--text:#f1f3e8;--muted:#b7c8bb;--line:#4e6d5f;--accent:#def499;--field:#091c1a}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scroll-padding-top:18px}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,"Segoe UI",sans-serif}a{color:var(--accent);text-underline-offset:4px}button,input,select{font:inherit}button,select{cursor:pointer}button,.button{border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--text);padding:9px 13px;text-decoration:none;min-height:44px}button:hover{border-color:var(--accent)}input,select{min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--text);padding:8px;max-width:100%}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.wrap{width:min(1440px,92%);margin:auto}.skip{position:absolute;left:1rem;top:-5rem;background:var(--surface);padding:10px;z-index:5}.skip:focus{top:1rem}.masthead{background:var(--field);color:var(--field-text);border-bottom:3px solid var(--signal)}.mast-inner{min-height:83px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-block:15px}.brand{display:flex;gap:13px;align-items:center;min-width:0}.brand-mark{display:grid;place-items:center;min-width:47px;max-width:90px;min-height:47px;border:1px solid #ffffff50;border-radius:4px;color:var(--signal);font:800 .85rem/1.1 Consolas,monospace;padding:8px;overflow-wrap:anywhere}.brand-logo{width:50px;height:50px;object-fit:contain}.brand-name{font-weight:750;letter-spacing:.11em;text-transform:uppercase;font-size:.88rem}.brand-project{font-size:.77rem;opacity:.76}.mast-right{font:.73rem/1.5 Consolas,monospace;text-align:right}.mast-right b{color:var(--signal);letter-spacing:.1em}.topline{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:20px 0}.eyebrow,.section-no,.kicker{font:700 .7rem/1.5 Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.controls label{font-size:.79rem;color:var(--muted)}.controls select{min-height:36px;font-size:.79rem;padding:5px 8px}.hero{display:grid;grid-template-columns:1.55fr 1fr;gap:clamp(24px,6vw,90px);padding:30px 0 34px;align-items:center}.hero h1{font:650 clamp(2.6rem,4.7vw,4.8rem)/1.07 var(--heading);letter-spacing:-.05em;max-width:15ch;margin:12px 0 20px;overflow-wrap:anywhere}.hero p{max-width:58ch;color:var(--muted);font-size:1.04rem}.receipt{border-top:3px solid var(--accent);border-bottom:1px solid var(--line);padding:20px 0}.receipt h2{font:600 .74rem Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;margin:0 0 16px}.receipt dl{margin:0}.receipt dl div{display:grid;grid-template-columns:105px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.82rem}.receipt dt{color:var(--muted)}.receipt dd{margin:0;font-weight:600;overflow-wrap:anywhere}.sample-notice{display:flex;gap:14px;align-items:baseline;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--accent);padding:13px 17px;font-size:.82rem;margin-bottom:20px}.sample-notice strong{white-space:nowrap;color:var(--accent)}.glance-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}.glance-head h2{font:700 .75rem Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;margin:0}.glance-head p{margin:0;font-size:.79rem;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.stat{padding:21px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-height:143px;display:flex;flex-direction:column;justify-content:space-between}.stat:first-child{background:var(--field);color:var(--field-text);border-color:var(--field)}.stat b{font:700 clamp(1.6rem,2.4vw,2.5rem)/1.1 system-ui,sans-serif;letter-spacing:-.045em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.stat:first-child b{color:var(--signal)}.stat span{font:700 .66rem/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.04em;margin-top:8px}.stat small{color:var(--muted);font-size:.76rem;margin-top:7px}.stat:first-child small{color:#d5d0d7}.scope{font-size:.78rem;color:var(--muted);margin:14px 0 26px}.nav{display:flex;gap:clamp(16px,3vw,42px);flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.nav a{font-size:.81rem;font-weight:650;text-decoration:none}.chapter{padding:33px 0;border-bottom:1px solid var(--line)}.chapter-head{display:flex;justify-content:space-between;gap:20px;align-items:baseline;flex-wrap:wrap;margin-bottom:21px}.chapter h2{font:550 clamp(1.7rem,2.7vw,2.55rem)/1.15 var(--heading);letter-spacing:-.035em;margin:6px 0 0}.chapter h3{font-size:1rem;margin:0 0 12px}.sub{color:var(--muted);font-size:.85rem;max-width:82ch}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px}.panel{padding:23px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0}.panel p:last-child{margin-bottom:0}.bar{display:grid;grid-template-columns:minmax(90px,1fr) 1.1fr auto;gap:12px;align-items:center;margin:15px 0;font-size:.8rem}.bar-name{overflow-wrap:anywhere}.track{background:var(--soft);height:9px;border-radius:3px;overflow:hidden}.fill{display:block;height:100%;background:var(--accent)}.bar-value{font:700 .75rem Consolas,monospace}.scroll{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font:700 .64rem/1.5 Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}td:not(:first-child){white-space:nowrap}caption{text-align:left;color:var(--muted);font-size:.75rem;padding:0 0 12px}.note{border-left:3px solid var(--accent);padding:11px 15px;background:var(--soft);font-size:.81rem}.resource-value{font:700 2.8rem/1.1 system-ui,sans-serif;letter-spacing:-.06em;margin:13px 0}.resource-value span{font-size:1.1rem;letter-spacing:0;font-weight:500}.resource-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.resource-split b{display:block;font:700 1.7rem/1.15 system-ui,sans-serif;margin:12px 0 5px}.resource-split span{font-size:.75rem;color:var(--muted)}.pill{font:700 .62rem/1.4 Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);border-radius:20px;padding:5px 8px;display:inline-block}.fold{margin-top:16px;border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;background:var(--surface)}summary{cursor:pointer;font-size:.83rem;font-weight:650;padding:5px 0}li{margin:10px 0}.method{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;padding:0;counter-reset:method}.method li{counter-increment:method;border-top:2px solid var(--accent);padding:15px 0;margin:0}.method li::before{content:"0" counter(method);font:700 .7rem Consolas,monospace;color:var(--accent)}.method h3{margin:8px 0}.method p{font-size:.83rem;color:var(--muted);margin:0}.studio{margin-top:25px;border:1px dashed var(--line);border-radius:var(--radius);padding:14px 18px}.studio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:17px 0}.studio label{display:flex;flex-direction:column;gap:4px;font-size:.77rem;color:var(--muted)}.studio input{width:100%}.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.error{color:var(--text);border-left:4px solid var(--accent);background:var(--soft);padding:12px}footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:23px 0 40px;color:var(--muted);font-size:.74rem}code{font: .85em Consolas,monospace;overflow-wrap:anywhere}.footer-brand{font-weight:750;letter-spacing:.05em}#home{color:inherit;text-decoration:none}
+.controls{max-width:100%;min-width:0}.controls select{min-width:0}
+@media(max-width:850px){.hero{grid-template-columns:1.3fr 1fr;gap:24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}.method{grid-template-columns:1fr}.studio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.wrap{width:92%}.hero{grid-template-columns:1fr;padding-block:18px 26px}.hero h1{font-size:3rem;max-width:16ch}.receipt{padding:15px 0}.stat{padding:15px 13px;min-height:137px}.stats{gap:8px}.stat b{font-size:1.7rem}.sample-notice{display:block}.sample-notice strong{display:block;margin-bottom:5px}.studio-grid{grid-template-columns:1fr}.panel{padding:18px}.mast-inner{gap:12px}.mast-right{text-align:left}.brand-name{font-size:.75rem}.nav{gap:13px 20px}.resource-split{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.controls,.studio,.actions,.skip{display:none!important}.hero{grid-template-columns:1.5fr 1fr}.stats{grid-template-columns:repeat(4,1fr)}.panel,.stat{break-inside:avoid}body{font-size:11px}}
 </style>
 </head>
 <body>
-<main>
-<p class="sub">usage-calc / provider report</p>
-<h1 id="title"></h1>
-<p id="summary"></p>
-<p class="note">Unknown is not zero. Coverage states how many records provide each metric. This report does not imply billing accuracy or measured electricity/water.</p>
-<section><h2>Availability and limitations</h2><p id="capabilities"></p><div class="scroll"><table id="metadataCoverage"></table></div><ul id="limitations"></ul></section>
-<section><h2>Recorded usage and coverage</h2><div class="scroll"><table id="metrics"></table></div><p class="sub">Input includes cached input. Output includes reported reasoning. Cache and reasoning columns are subsets, not extra tokens.</p></section>
-<section><h2>Models</h2><div class="scroll"><table id="models"></table></div></section>
-<section><h2>Resource proxies: estimate, not measured</h2><p id="resourceCoverage"></p><div class="scroll"><table id="resources"></table></div><p id="source"></p><ul id="resourceNotes"></ul></section>
-<section><h2>Interpretation and privacy</h2><ul id="interpretation"></ul></section>
+<a href="#overview" class="skip">Skip to the receipt</a>
+<header class="masthead">
+  <div class="wrap mast-inner">
+    <div class="brand"><img class="brand-logo" id="brandLogo" alt="" hidden><span class="brand-mark" id="brandMark">ETC</span><div><a id="home"><span class="brand-name" id="organization"></span></a><div class="brand-project" id="project"></div></div></div>
+    <div class="mast-right"><b>METHODS / AI USAGE</b><br>Counts. Context. Consequences.</div>
+  </div>
+</header>
+<main class="wrap" id="overview">
+  <div class="topline">
+    <span class="eyebrow">The development receipt / <span id="edition">sample edition</span></span>
+    <div class="controls">
+      <label for="brandSelect">Brand</label><select id="brandSelect"><option value="colab">CoLab</option><option value="silencing-the-span">Silencing the Span</option><option value="earth-titans">Earth Titans</option></select>
+      <label for="themeSelect">Theme</label><select id="themeSelect"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    </div>
+  </div>
+  <p id="error" class="error" role="alert" hidden></p>
+  <div class="hero">
+    <div><h1 id="title"></h1><p id="subtitle"></p></div>
+    <aside class="receipt" aria-labelledby="receiptTitle"><h2 id="receiptTitle">Read the boundary first</h2><dl>
+      <div><dt>Source</dt><dd id="receiptProvider"></dd></div>
+      <div><dt>Unit</dt><dd id="receiptUnit"></dd></div>
+      <div><dt>Evidence</dt><dd id="receiptEvidence"></dd></div>
+      <div><dt>Not established</dt><dd>Human effort, quality, cash paid</dd></div>
+    </dl></aside>
+  </div>
+  <div class="sample-notice" id="sampleNotice"><strong>SYNTHETIC SAMPLE</strong><span>Invented teaching data, not either project's usage or an account's history. Change the look freely; do not cite these numbers as evidence.</span></div>
+  <div class="glance-head"><h2>At a glance</h2><p id="glanceNote">Measured fields and explicit gaps, together.</p></div>
+  <div class="stats" id="hero"></div>
+  <p class="scope" id="summary"></p>
+  <nav class="nav" aria-label="Receipt sections"><a href="#models-section">01 / Models &amp; cache</a><a href="#resources-section">02 / Resource scenarios</a><a href="#method-section">03 / How calculated</a><a href="#studio">Make it yours</a></nav>
+
+  <section class="chapter" id="models-section">
+    <div class="chapter-head"><div><span class="section-no">01 / Open the manifest</span><h2>What went through the models?</h2></div><div class="controls" id="providerControls"><label for="providerSelect">Sample provider</label><select id="providerSelect"></select></div></div>
+    <p class="sub" id="providerNote"></p>
+    <div class="two-col">
+      <article class="panel"><h3>Models by observed token volume</h3><div id="modelBars"></div><p class="sub">Known-record subtotals, not distinct words or evidence of value. Missing usage is never counted as zero.</p></article>
+      <article class="panel"><h3>Where the context went</h3><div id="cacheBars"></div><p class="note">Input includes cache reads and writes. Output includes reported reasoning. These subsets must not be added to the total a second time.</p></article>
+    </div>
+    <details class="fold"><summary>Inspect model subtotals</summary><div class="scroll"><table id="models"></table></div></details>
+    <details class="fold" open><summary>Inspect usage and metric coverage</summary><div class="scroll"><table id="metrics"></table></div><p class="sub">A complete total is unknown if any selected record lacks that metric. A known-record subtotal is not the whole account.</p></details>
+  </section>
+
+  <section class="chapter" id="resources-section">
+    <div class="chapter-head"><div><span class="section-no">02 / Keep the assumptions visible</span><h2>Clocks are not power meters.</h2></div><span class="pill">Estimate, not measured</span></div>
+    <p class="sub" id="resourceCoverage"></p>
+    <div class="two-col" id="resourceHighlights">
+      <article class="panel"><span class="kicker">Electricity / published mean proxy</span><div class="resource-value" id="energyValue"></div><p class="sub">Energy consumption, not instantaneous power in watts. Applied to eligible records only.</p></article>
+      <article class="panel"><span class="kicker">Water / two different boundaries</span><div class="resource-split"><div><b id="directWater"></b><span>Liters at the data center</span></div><div><b id="gridWater"></b><span>Liters for electricity (US proxy)</span></div></div><p class="sub">Do not add these into a global water total.</p></article>
+    </div>
+    <div class="note" id="resourceUnavailable" hidden>No query-based estimate: messages and usage deltas do not establish a model-request count.</div>
+    <details class="fold" id="resourceDetails"><summary>Compare per-query scenarios and source limitations</summary><div class="scroll"><table id="resources"></table></div><p id="source"></p><ul id="resourceNotes"></ul></details>
+  </section>
+
+  <section class="chapter" id="method-section">
+    <span class="section-no">03 / The inspector's notes</span><h2>How this was calculated.</h2>
+    <p class="sub">The audit-first structure follows Silencing the Span; the opening receipt and field notes take their cue from Earth Titans. The numbers below come only from the selected dataset.</p>
+    <ol class="method">
+      <li><h3>Draw the boundary.</h3><p id="methodBoundary"></p></li>
+      <li><h3>Normalize, don't invent.</h3><p>Keep source IDs, models, and reported counters. Deduplicate records, retain cache and reasoning as subsets, and show incomplete coverage instead of manufacturing totals.</p></li>
+      <li><h3>Separate fact from proxy.</h3><p>Reported durations are summed work, not wall time or human labor. Published per-query electricity and water figures remain conditional estimates, never a measured footprint.</p></li>
+    </ol>
+    <details class="fold"><summary>Provider capabilities, metadata coverage, and limitations</summary><p id="capabilities" class="sub"></p><div class="scroll"><table id="metadataCoverage"></table></div><ul id="limitations"></ul></details>
+    <details class="fold"><summary>Interpretation and privacy</summary><ul id="interpretation"></ul><p class="note">Review before sharing. Real reports embed session IDs, workspace paths, and repository names even if they are not visible in these panels.</p></details>
+  </section>
+
+  <details class="studio" id="studio">
+    <summary>Make this receipt yours / branding &amp; saved setup</summary>
+    <p class="sub">The controls change presentation only. Sample provider switching uses embedded fixtures, never live accounts. Download the setup, choose a local source and set <code>sample</code> to <code>false</code> for a real rebuild.</p>
+    <div class="studio-grid">
+      <label>Organization<input id="organizationInput" required></label>
+      <label>Project<input id="projectInput" required></label>
+      <label>Monogram<input id="markInput" required></label>
+      <label>Headline<input id="titleInput" required></label>
+      <label>Subtitle<input id="subtitleInput" required></label>
+      <label>Home URL (optional)<input id="homeInput" type="url" placeholder="https://example.org"></label>
+      <label>Light accent (optional)<input id="lightAccent" placeholder="#624180" pattern="#[0-9a-fA-F]{6}"></label>
+      <label>Dark accent (optional)<input id="darkAccent" placeholder="#c8f04b" pattern="#[0-9a-fA-F]{6}"></label>
+    </div>
+    <p class="sub">Local PNG/JPEG/WebP logos and provider/source paths are configured in the JSON setup and embedded at build time. No remote fonts, images, telemetry, or server are required.</p>
+    <div class="actions"><button id="downloadConfig" type="button">Download dashboard setup</button><button id="downloadData" type="button">Download selected dataset</button></div>
+    <p class="sub">Rebuild: <code>usage-calc collect --config dashboard-config.json</code>. A copied HTML file opens independently; keep its setup file to regenerate it.</p>
+  </details>
 </main>
+<footer class="wrap"><span class="footer-brand" id="footerBrand"></span><span>One receipt. Explicit boundaries. No visitor telemetry.</span><span id="generated"></span></footer>
 <script>
 const DATA=/*USAGE*/null/*USAGE*/;
 const $=id=>document.getElementById(id);
+let current=DATA;
+const brand={...DATA.branding};
+const presets=["colab","silencing-the-span","earth-titans"];
+const themes=["system","light","dark"];
+const media=matchMedia("(prefers-color-scheme: dark)");
 const n=value=>value===null||value===undefined?"Unknown":Number(value).toLocaleString("en-US",{maximumFractionDigits:6});
-function list(id,rows){for(const value of rows){const li=document.createElement("li");li.textContent=value;$(id).appendChild(li)}}
-function table(id,headers,rows){
-  const head=document.createElement("thead"),tr=document.createElement("tr");
-  for(const label of headers){const th=document.createElement("th");th.textContent=label;tr.appendChild(th)}head.appendChild(tr);$(id).appendChild(head);
-  const body=document.createElement("tbody");
-  for(const row of rows){const tr=document.createElement("tr");for(const value of row){const td=document.createElement("td");td.textContent=value;tr.appendChild(td)}body.appendChild(tr)}$(id).appendChild(body);
-}
-const T=DATA.totals;
-$("title").textContent=DATA.provider.label;
-document.title=DATA.provider.label+" - usage-calc";
-$("summary").textContent=`${n(T.records)} records (${Object.entries(T.units).map(([k,v])=>n(v)+" "+k.replaceAll("_"," ")).join(", ")}); ${n(T.sessions)} identified sessions. Observations: ${T.first_observation||"unknown"} to ${T.last_observation||"unknown"}.`;
-$("capabilities").textContent="Available when recorded: "+DATA.provider.capabilities.join("; ")+".";
-list("limitations",DATA.provider.limitations);
-table("metadataCoverage",["Metadata","Coverage"],Object.entries(DATA.metadata_coverage).map(([key,m])=>[key.replaceAll("_"," "),`${m.known_records} / ${m.records}`]));
+const short=value=>value===null||value===undefined?"Unknown":Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(value);
+const money=value=>value===null||value===undefined?"Unknown":"$"+Number(value).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:4});
+const day=value=>{const parts=new Intl.DateTimeFormat("en-US",{day:"numeric",month:"short",timeZone:"UTC"}).formatToParts(new Date(value));return parts.find(p=>p.type==="day").value+" "+parts.find(p=>p.type==="month").value};
 const names={input_tokens:"Input tokens (inclusive)",output_tokens:"Output tokens (inclusive)",cache_read_tokens:"Cache-read tokens (subset)",cache_write_tokens:"Cache-write tokens (subset)",reasoning_tokens:"Reasoning tokens (subset)",total_tokens:"Total tokens",cost_usd:"Recorded USD (not an invoice)",duration_ms:"Summed duration (ms, not wall time)"};
-table("metrics",["Metric","Complete total","Known-record subtotal","Coverage"],Object.entries(T.metrics).map(([key,m])=>[names[key]||key,n(m.value),n(m.known_sum),`${m.known_records} / ${m.records}`]));
-table("models",["Model","Records","Input (known subtotal)","Output (known subtotal)","Recorded USD (known subtotal)"],DATA.models.map(m=>[m.model||"Unknown",n(m.records),n(m.metrics.input_tokens.known_sum),n(m.metrics.output_tokens.known_sum),n(m.metrics.cost_usd.known_sum)]));
-$("resourceCoverage").textContent=`${n(DATA.resource_coverage.eligible_records)} eligible records; ${n(DATA.resource_coverage.excluded_records)} excluded. ${DATA.resource_coverage.note}`;
-if(DATA.resources){
-  table("resources",["Per-query scenario","Electricity (kWh)","Data-center water (L)","Grid water (L, US proxy)"],DATA.resources.scenarios.map(s=>[s.label,n(s.electricity_kwh),n(s.data_center_water_l),n(s.electricity_water_l_us)]));
-  const a=document.createElement("a");a.href=DATA.resources.source.url;a.textContent=DATA.resources.source.title;$("source").appendChild(a);
-  list("resourceNotes",DATA.resources.assumptions);
-}else{$("resources").remove();$("source").textContent="Not estimated: the source does not establish a model-request/query count."}
-list("interpretation",DATA.interpretation);
+function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el}
+function list(id,rows){$(id).replaceChildren(...rows.map(text=>node("li",text)))}
+function table(id,headers,rows){const head=node("thead"),tr=node("tr");for(const label of headers)tr.appendChild(node("th",label));head.appendChild(tr);const body=node("tbody");for(const row of rows){const tr=node("tr");for(const value of row)tr.appendChild(node("td",value));body.appendChild(tr)}$(id).replaceChildren(head,body)}
+function bars(id,rows){const max=Math.max(1,...rows.map(r=>r.value??0));$(id).replaceChildren(...rows.map(r=>{const el=node("div",undefined,"bar");el.appendChild(node("span",r.label,"bar-name"));const track=node("span",undefined,"track"),fill=node("i",undefined,"fill");track.setAttribute("aria-hidden","true");fill.style.width=(100*(r.value??0)/max)+"%";track.appendChild(fill);el.appendChild(track);el.appendChild(node("span",r.value===null?"Unknown":short(r.value),"bar-value"));return el}))}
+function error(message){$("error").textContent=message;$("error").hidden=!message}
+function applyBrand(){
+  const root=document.documentElement;root.dataset.brand=brand.preset;root.dataset.theme=brand.theme==="system"?(media.matches?"dark":"light"):brand.theme;
+  root.style.removeProperty("--accent");const color=root.dataset.theme==="dark"?brand.accent_dark:brand.accent_light;if(color)root.style.setProperty("--accent",color);
+  for(const key of ["organization","project","title","subtitle"])$(key).textContent=brand[key];
+  $("brandMark").textContent=brand.mark;$("brandMark").hidden=!!brand.logo_data;$("brandLogo").hidden=!brand.logo_data;if(brand.logo_data)$("brandLogo").src=brand.logo_data;
+  $("home").removeAttribute("href");if(brand.home_url)$("home").href=brand.home_url;
+  $("footerBrand").textContent=brand.organization+" / "+brand.project;document.title=brand.project+" - AI usage receipt";
+  $("brandSelect").value=brand.preset;$("themeSelect").value=brand.theme;
+}
+function render(){
+  const T=current.totals,M=T.metrics;
+  const samples=!!current.sample;
+  $("sampleNotice").hidden=!samples;$("edition").textContent=samples?"synthetic sample":"recorded dataset";
+  $("glanceNote").textContent=samples?"Illustrative fixtures / not a project's real history":"Reported fields / unknown is not zero";
+  $("receiptProvider").textContent=current.provider.label;
+  $("receiptUnit").textContent=Object.entries(T.units).map(([k,v])=>n(v)+" "+k.replaceAll("_"," ")).join(", ");
+  $("receiptEvidence").textContent=samples?"Invented fixtures / no accounts read":"Local records / coverage shown below";
+  const dates=T.first_observation&&T.last_observation?T.first_observation.slice(0,10)+" to "+T.last_observation.slice(0,10)+" (UTC)":"Observation dates incomplete";
+  $("summary").textContent=`Boundary: ${dates}. ${n(T.sessions)} identified sessions; ${n(T.records)} records from ${current.provider.name}. Source units are not interchangeable.`;
+  const cache=M.input_tokens.value!==null&&M.input_tokens.value>0&&M.cache_read_tokens.value!==null?100*M.cache_read_tokens.value/M.input_tokens.value:null;
+  const costNote=M.cost_usd.value===null?(M.cost_usd.known_records?money(M.cost_usd.known_sum)+" known subtotal; "+M.cost_usd.known_records+"/"+T.records+" records":"No price recorded"):T.cost_kinds.join(", ").replaceAll("_"," ")+"; not an invoice";
+  const cards=[
+    [money(M.cost_usd.value),"Recorded value",costNote],
+    [n(T.records),"Observed records",Object.keys(T.units).join(", ").replaceAll("_"," ")],
+    [short(M.total_tokens.value),"Reported tokens",M.total_tokens.known_records+"/"+T.records+" records provide totals"],
+    [cache===null?"Unknown":cache.toFixed(1)+"%","Input from cache","Cache reads / inclusive input; not a cost share"],
+    [M.duration_ms.value===null?"Unknown":(M.duration_ms.value/3600000).toFixed(2)+" h","Model work time","Summed duration; not elapsed or human time"],
+    [n(current.models.filter(m=>m.model!==null).length),"Named models",current.metadata_coverage.model.known_records+"/"+T.records+" records identify a model"],
+    [T.first_observation?day(T.first_observation):"Unknown","First observation",T.first_observation?T.first_observation.slice(0,10)+" / UTC":"Not supplied by this source"],
+    [T.last_observation?day(T.last_observation):"Unknown","Last observation",T.last_observation?T.last_observation.slice(0,10)+" / UTC":"Not supplied by this source"]
+  ];
+  $("hero").replaceChildren(...cards.map(([value,label,note])=>{const el=node("article",undefined,"stat");el.append(node("b",value),node("span",label),node("small",note));return el}));
+  $("providerControls").hidden=!DATA.sample;
+  $("providerNote").textContent=samples?"Switch embedded sample providers to see what each source can and cannot establish. No requests are sent.":"Provider: "+current.provider.name+". Change provider/source in the saved setup and rebuild; this page does not connect to live accounts.";
+  bars("modelBars",current.models.map(m=>({label:m.model||"Unattributed model",value:m.metrics.total_tokens.known_sum})));
+  bars("cacheBars",[["Inclusive input","input_tokens"],["Cache read / subset","cache_read_tokens"],["Cache write / subset","cache_write_tokens"],["Output / incl. reasoning","output_tokens"]].map(([label,key])=>({label,value:M[key].value})));
+  table("models",["Model","Records","Known token subtotal","Known USD subtotal"],current.models.map(m=>[m.model||"Unknown",n(m.records),n(m.metrics.total_tokens.known_sum),money(m.metrics.cost_usd.known_sum)]));
+  table("metrics",["Metric","Complete total","Known-record subtotal","Coverage"],Object.entries(M).map(([key,m])=>[names[key]||key,key==="cost_usd"?money(m.value):n(m.value),key==="cost_usd"?money(m.known_sum):n(m.known_sum),`${m.known_records} / ${m.records}`]));
+  const R=current.resources;
+  $("resourceCoverage").textContent=`${n(current.resource_coverage.eligible_records)} eligible records; ${n(current.resource_coverage.excluded_records)} excluded. ${current.resource_coverage.note}`;
+  $("resourceHighlights").hidden=!R;$("resourceUnavailable").hidden=!!R;$("resourceDetails").hidden=!R;
+  if(R){
+    const mean=R.scenarios.find(s=>s.statistic==="mean");$("energyValue").replaceChildren(node("b",n(mean.electricity_kwh)),node("span"," kWh"));$("directWater").textContent=n(mean.data_center_water_l)+" L";$("gridWater").textContent=n(mean.electricity_water_l_us)+" L";
+    table("resources",["Per-query scenario","Electricity (kWh)","Data-center water (L)","Grid water (L, US proxy)"],R.scenarios.map(s=>[s.label,n(s.electricity_kwh),n(s.data_center_water_l),n(s.electricity_water_l_us)]));
+    const a=node("a",R.source.title);a.href=R.source.url;$("source").replaceChildren(a,node("span"," / study "+R.source.study_period));list("resourceNotes",R.assumptions);
+  }
+  $("methodBoundary").textContent=samples?"This is a fictional 12-record teaching receipt. It is not the Silencing the Span or Earth Titans ledger. Provider selection changes the fixture's available fields, not its authenticity.":`${n(T.records)} retained records from ${current.provider.label}. ${dates}. Only the selected source/session/workspace is represented; unlogged work and other machines may be absent.`;
+  $("capabilities").textContent="Available when recorded: "+current.provider.capabilities.join("; ")+".";
+  table("metadataCoverage",["Metadata","Coverage"],Object.entries(current.metadata_coverage).map(([key,m])=>[key.replaceAll("_"," "),`${m.known_records} / ${m.records}`]));
+  list("limitations",current.provider.limitations);list("interpretation",current.interpretation);
+  $("generated").textContent=(samples?"Sample reference date: ":"Generated: ")+current.generated_at.slice(0,10);
+}
+for(const [key,id] of [["organization","organizationInput"],["project","projectInput"],["title","titleInput"],["subtitle","subtitleInput"],["mark","markInput"],["home_url","homeInput"],["accent_light","lightAccent"],["accent_dark","darkAccent"]]){
+  $(id).value=brand[key]||"";$(id).addEventListener("input",()=>{const el=$(id);if(!el.checkValidity()){error("Check the "+key.replaceAll("_"," ")+" field before saving.");return}if(key==="home_url"&&el.value&&!/^https?:\/\//i.test(el.value)){error("Home URL must begin with https:// or http://.");return}brand[key]=el.value||null;error("");applyBrand()});
+}
+$("brandSelect").addEventListener("change",()=>{brand.preset=$("brandSelect").value;applyBrand()});
+$("themeSelect").addEventListener("change",()=>{brand.theme=$("themeSelect").value;applyBrand()});
+if(media.addEventListener)media.addEventListener("change",applyBrand);
+if(DATA.sample_reports){
+  for(const [name,report] of Object.entries(DATA.sample_reports)){const option=node("option",report.provider.label);option.value=name;$("providerSelect").appendChild(option)}
+  $("providerSelect").value=current.provider.name;
+  $("providerSelect").addEventListener("change",()=>{current=DATA.sample_reports[$("providerSelect").value];render()});
+}
+const params=new URLSearchParams(location.search);
+for(const [key,allowed] of [["brand",presets],["theme",themes]]){
+  const requested=params.get(key)||(key==="theme"?params.get("scoutTheme"):null);
+  if(requested!==null){if(allowed.includes(requested))brand[key==="brand"?"preset":"theme"]=requested;else error("Unsupported "+key+" parameter; using the saved setup.")}
+}
+if(params.has("provider")){
+  const requested=params.get("provider");
+  if(DATA.sample_reports&&Object.hasOwn(DATA.sample_reports,requested)){current=DATA.sample_reports[requested];$("providerSelect").value=requested}
+  else error("Provider URL switching is available only for embedded samples. Configure and rebuild real data instead.");
+}
+function download(name,data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"})),a=node("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$("downloadConfig").addEventListener("click",()=>{
+  if([...document.querySelectorAll(".studio input")].some(input=>!input.reportValidity()))return;
+  if($("homeInput").value&&!/^https?:\/\//i.test($("homeInput").value)){error("Home URL must begin with https:// or http://.");return}
+  const {logo_data,...saved}=brand;
+  download("dashboard-config.json",{provider:current.provider.name,source:null,sample:!!current.sample,out:"dashboard-data.json",dashboard:"dashboard.html",branding:saved});
+});
+$("downloadData").addEventListener("click",()=>download("dashboard-data.json",current));
+applyBrand();render();
 </script>
 </body>
 </html>

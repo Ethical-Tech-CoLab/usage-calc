@@ -7,6 +7,7 @@
 - [Use it in five minutes](#use-it-in-five-minutes)
 - [Working across more than one machine](#working-across-more-than-one-machine)
 - [A personal dashboard across repositories](#a-personal-dashboard-across-repositories)
+- [A copyable, brandable dashboard](#a-copyable-brandable-dashboard)
 - [Provider compatibility](#provider-compatibility)
 - [Adding a provider](#adding-a-provider)
 - [Electricity and water estimates](#electricity-and-water-estimates)
@@ -210,6 +211,106 @@ repositories, inaccessible work identities, and local workspace names, and the d
 is embedded in the HTML even if a visible row is hidden with CSS.
 
 ---
+
+## A copyable, brandable dashboard
+
+Try the [published sample](https://ethical-tech-colab.github.io/usage-calc/), open
+[the sample receipt](examples/starter/dashboard.html) directly in a browser, or
+copy the entire [starter directory](examples/starter) into another project.
+It brings together Silencing the Span's audit-first structure, Earth Titans'
+eight-box opening summary and field notes, and the CoLab masthead. **All sample
+numbers are invented teaching fixtures, not the measured history of either
+project.** No accounts, usage stores, or credentials are read to create a sample.
+
+Generate another starter without installing frontend tooling:
+
+```powershell
+usage-calc sample --output C:\reports\my-project
+usage-calc sample --output C:\reports\my-game --brand earth-titans --provider claude-code
+```
+
+The command writes `dashboard.html` and `dashboard-config.json`, and refuses to
+overwrite existing starter files. The HTML is self-contained: it needs no server,
+remote fonts, image host, or CDN. The package includes the underlying
+[HTML template](usagecalc/templates/provider-dashboard.html).
+Without `--output`, it uses the Git-ignored `usage/starter` directory. Copy the
+committed example before building real data; do not replace the public example
+with private account history.
+The published sample uses GitHub Pages from the `main` branch's root. The entry
+page preserves brand, theme, provider, and section URL parameters when opening
+the starter. `.nojekyll` keeps the standalone files unchanged.
+
+### Brand and preview options
+
+- **`colab`**: CoLab masthead, violet/paper surfaces, lime accents in dark mode.
+- **`silencing-the-span`**: warm paper, crimson accents, compact audit cards.
+- **`earth-titans`**: forest green, lime highlights, serif field-note headings.
+- All presets offer system/light/dark modes. The **Make this receipt yours**
+  panel edits organization, project, monogram, headline, subtitle, home link, and
+  optional light/dark accent colors. **Download dashboard setup** saves those
+  choices; browser edits are not silently persisted.
+- A local `branding.logo` PNG, JPEG, or WebP of up to 2 MB is embedded at build
+  time. Its path is relative to the setup file. The monogram is used without a
+  logo. `accent_light` and `accent_dark` accept six-digit hex colors; choose
+  accessible contrast for custom colors.
+- Share a preview with `?brand=earth-titans&theme=light` or
+  `?brand=silencing-the-span&theme=dark`. The existing `scoutTheme` query name
+  is also accepted. These parameters change presentation, never actual usage.
+
+### Configure the provider, then rebuild
+
+The included [setup file](examples/starter/dashboard-config.json) is deliberately
+in **sample mode**. Its default provider is Copilot. The sample provider selector
+switches between eight embedded fictional datasets, illustrating missing metrics,
+partial coverage, and non-request source units. It never connects to an account.
+For example, `?provider=chatgpt` shows why a message export cannot establish
+billable tokens or query-based resource consumption.
+
+Rebuild a sample after editing the setup:
+
+```powershell
+usage-calc collect --config C:\reports\my-project\dashboard-config.json
+```
+
+For **real data**, set `"sample": false`, choose `provider`, and set the local
+`source` if required. For example:
+
+```json
+{
+  "provider": "openai-api",
+  "source": "recordings\\responses.jsonl",
+  "sample": false,
+  "out": "dashboard-data.json",
+  "dashboard": "dashboard.html",
+  "branding": {
+    "preset": "earth-titans",
+    "theme": "system",
+    "organization": "Your organization",
+    "project": "Your project",
+    "title": "Our AI development receipt",
+    "mark": "LAB"
+  }
+}
+```
+
+For Copilot, `"provider": "copilot"` with `"source": null` uses the normal local
+ledger. `session` and `cwd` optionally narrow real records. All supplied paths
+resolve relative to the setup file, so copying the directory preserves relative
+sources and outputs. CLI `--provider`, `--source`, `--out`, and `--dashboard`
+override saved choices. Sample mode rejects real sources/filters rather than
+silently pretending to read them.
+
+The configured provider uses the common, coverage-aware receipt, including for
+Copilot. Existing `usage-calc build` and `usage-calc personal` without a setup file
+keep their specialized Copilot views. Real receipts hide the sample selector;
+change provider in the JSON setup and rebuild to change actual data. They do not
+permit URL-based provider relabeling.
+
+Downloaded setups intentionally reset `source` to `null` and omit session/workspace
+filters: choose the local source and scope on the destination machine. Keep any
+referenced logo alongside the setup. The selected dataset is downloadable
+separately. Review real exports before sharing: embedded repository names,
+workspace paths, and session IDs can be private even when not visibly displayed.
 
 ## Provider compatibility
 
@@ -707,6 +808,7 @@ Take the new template with `git merge-file`, not with `--fresh` — see
 | `usage-calc personal` | Join every local session to visible GitHub contribution history |
 | `usage-calc providers` | List built-in/plugin provider capabilities and limitations |
 | `usage-calc collect` | Generate a nullable, coverage-aware provider report (Copilot by default) |
+| `usage-calc sample` | Create a brandable, provider-configurable starter receipt with fictional data |
 | `usage-calc plan` | How much of the billed work happened on a day with a plan |
 | `usage-calc export` | Export this machine's usage for another machine to merge |
 | `usage-calc query` | What has this machine been doing lately, across all projects |

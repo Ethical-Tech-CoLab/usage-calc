@@ -40,6 +40,11 @@ def build_provider_report(provider=DEFAULT_PROVIDER, source=None, session=None, 
                    os.path.normcase(os.path.abspath(r.workspace)) == wanted]
     if not records:
         raise StoreError("no provider records match the selected session/workspace")
+    return summarize_records(info, records)
+
+
+def summarize_records(info, records):
+    """Render adapters and synthetic examples through the same accounting path."""
     models = {}
     for record in records:
         models.setdefault(record.model, []).append(record)
@@ -99,10 +104,13 @@ def build_provider_report(provider=DEFAULT_PROVIDER, source=None, session=None, 
     }
 
 
-def render_provider_report(data, output):
+def render_provider_report(data, output, brand=None):
+    from .presentation import branding
+
     template = os.path.join(os.path.dirname(__file__), "templates", "provider-dashboard.html")
     with open(template, encoding="utf-8") as fh:
         html = fh.read()
+    data = dict(data, branding=brand if brand is not None else branding())
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     payload = payload.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     html = html.replace(MARKER + "null" + MARKER, MARKER + payload + MARKER)
