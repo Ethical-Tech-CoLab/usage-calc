@@ -1,0 +1,56 @@
+<!doctype html>
+<!--usage-calc-provider-template:1-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider usage report</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f4ef;--surface:#fff;--text:#242424;--muted:#666;--line:#d9d4cc;--accent:#8f1d49}
+@media(prefers-color-scheme:dark){:root{--bg:#292827;--surface:#343231;--text:#eee;--muted:#bbb;--line:#595550;--accent:#ff94b0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",sans-serif}main{max-width:1450px;margin:auto;padding:28px 3vw 60px}h1{line-height:1.15}h2{font-size:1.3rem}section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0}.sub{color:var(--muted)}.note{border-left:4px solid var(--accent);padding:10px 16px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.87rem}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{white-space:nowrap}td.num{text-align:right;font-variant-numeric:tabular-nums}a{color:var(--accent)}li{margin:8px 0}code{font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<main>
+<p class="sub">usage-calc / provider report</p>
+<h1 id="title"></h1>
+<p id="summary"></p>
+<p class="note">Unknown is not zero. Coverage states how many records provide each metric. This report does not imply billing accuracy or measured electricity/water.</p>
+<section><h2>Availability and limitations</h2><p id="capabilities"></p><div class="scroll"><table id="metadataCoverage"></table></div><ul id="limitations"></ul></section>
+<section><h2>Recorded usage and coverage</h2><div class="scroll"><table id="metrics"></table></div><p class="sub">Input includes cached input. Output includes reported reasoning. Cache and reasoning columns are subsets, not extra tokens.</p></section>
+<section><h2>Models</h2><div class="scroll"><table id="models"></table></div></section>
+<section><h2>Resource proxies: estimate, not measured</h2><p id="resourceCoverage"></p><div class="scroll"><table id="resources"></table></div><p id="source"></p><ul id="resourceNotes"></ul></section>
+<section><h2>Interpretation and privacy</h2><ul id="interpretation"></ul></section>
+</main>
+<script>
+const DATA=/*USAGE*/null/*USAGE*/;
+const $=id=>document.getElementById(id);
+const n=value=>value===null||value===undefined?"Unknown":Number(value).toLocaleString("en-US",{maximumFractionDigits:6});
+function list(id,rows){for(const value of rows){const li=document.createElement("li");li.textContent=value;$(id).appendChild(li)}}
+function table(id,headers,rows){
+  const head=document.createElement("thead"),tr=document.createElement("tr");
+  for(const label of headers){const th=document.createElement("th");th.textContent=label;tr.appendChild(th)}head.appendChild(tr);$(id).appendChild(head);
+  const body=document.createElement("tbody");
+  for(const row of rows){const tr=document.createElement("tr");for(const value of row){const td=document.createElement("td");td.textContent=value;tr.appendChild(td)}body.appendChild(tr)}$(id).appendChild(body);
+}
+const T=DATA.totals;
+$("title").textContent=DATA.provider.label;
+document.title=DATA.provider.label+" - usage-calc";
+$("summary").textContent=`${n(T.records)} records (${Object.entries(T.units).map(([k,v])=>n(v)+" "+k.replaceAll("_"," ")).join(", ")}); ${n(T.sessions)} identified sessions. Observations: ${T.first_observation||"unknown"} to ${T.last_observation||"unknown"}.`;
+$("capabilities").textContent="Available when recorded: "+DATA.provider.capabilities.join("; ")+".";
+list("limitations",DATA.provider.limitations);
+table("metadataCoverage",["Metadata","Coverage"],Object.entries(DATA.metadata_coverage).map(([key,m])=>[key.replaceAll("_"," "),`${m.known_records} / ${m.records}`]));
+const names={input_tokens:"Input tokens (inclusive)",output_tokens:"Output tokens (inclusive)",cache_read_tokens:"Cache-read tokens (subset)",cache_write_tokens:"Cache-write tokens (subset)",reasoning_tokens:"Reasoning tokens (subset)",total_tokens:"Total tokens",cost_usd:"Recorded USD (not an invoice)",duration_ms:"Summed duration (ms, not wall time)"};
+table("metrics",["Metric","Complete total","Known-record subtotal","Coverage"],Object.entries(T.metrics).map(([key,m])=>[names[key]||key,n(m.value),n(m.known_sum),`${m.known_records} / ${m.records}`]));
+table("models",["Model","Records","Input (known subtotal)","Output (known subtotal)","Recorded USD (known subtotal)"],DATA.models.map(m=>[m.model||"Unknown",n(m.records),n(m.metrics.input_tokens.known_sum),n(m.metrics.output_tokens.known_sum),n(m.metrics.cost_usd.known_sum)]));
+$("resourceCoverage").textContent=`${n(DATA.resource_coverage.eligible_records)} eligible records; ${n(DATA.resource_coverage.excluded_records)} excluded. ${DATA.resource_coverage.note}`;
+if(DATA.resources){
+  table("resources",["Per-query scenario","Electricity (kWh)","Data-center water (L)","Grid water (L, US proxy)"],DATA.resources.scenarios.map(s=>[s.label,n(s.electricity_kwh),n(s.data_center_water_l),n(s.electricity_water_l_us)]));
+  const a=document.createElement("a");a.href=DATA.resources.source.url;a.textContent=DATA.resources.source.title;$("source").appendChild(a);
+  list("resourceNotes",DATA.resources.assumptions);
+}else{$("resources").remove();$("source").textContent="Not estimated: the source does not establish a model-request/query count."}
+list("interpretation",DATA.interpretation);
+</script>
+</body>
+</html>

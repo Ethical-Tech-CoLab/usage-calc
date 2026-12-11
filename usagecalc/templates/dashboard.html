@@ -1,5 +1,5 @@
 <!doctype html>
-<!--usage-calc-template:5-->
+<!--usage-calc-template:6-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -484,6 +484,16 @@ h3 { font-size: 1rem; margin: 22px 0 6px; }
     <div class="scroll"><table id="energyTable"></table></div>
     <p class="locus" id="energyLocus"></p>
     <div class="note warn" id="energynote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Electricity and water <span class="rating">ESTIMATE, NOT MEASURED</span></h2>
+    <p class="sub" id="resourcesub"></p>
+    <div class="scroll"><table id="resourceTable"></table></div>
+    <h3>Model-family extrapolation using the published mean</h3>
+    <div class="scroll"><table id="providerResourceTable"></table></div>
+    <p class="locus" id="resourceSource"></p>
+    <div class="note warn" id="resourceNote"></div>
   </div>
 
   <div class="card">
@@ -994,7 +1004,7 @@ function renderDays() {
   function paint() {
     const r = resolveScope("days");
     const D = daysFor(r.key);
-    drawDays(D, r.key === "all", r.key, r.served ? "" : r.note);
+    drawDays(D, !!DATA.fleet && r.key === "all", r.key, r.served ? "" : r.note);
   }
   SCOPE_PAINTERS.push(paint);
   paint();
@@ -1701,6 +1711,45 @@ function render() {
   $("energynote").innerHTML =
     `<strong>Neither published regime describes this workload.</strong> ${esc(en.why_neither_regime_fits)} ` +
     `The household comparison uses the US EIA figure: &ldquo;${esc(d.energy.household_source.locus)}&rdquo;`;
+
+  const resources = d.resources;
+  const resourceNumber = x => Number(x).toLocaleString("en-US", {maximumFractionDigits:6});
+  $("resourcesub").textContent =
+    `${n0(resources.requests)} primary-session ledger requests only, regardless of repository selector. ` +
+    "OpenAI's July 2026 ChatGPT/Codex query statistics are a proxy, not measurements of this workload. " +
+    "Energy is reported in Wh/kWh, not instantaneous power in watts.";
+  table($("resourceTable"), [
+    {key:"label", label:"Per-query statistic / scenario"},
+    {key:"wh", label:"Wh / query", num:true},
+    {key:"direct", label:"Data-center mL / query", num:true},
+    {key:"grid", label:"Grid mL / query (US)", num:true},
+    {key:"kwh", label:"kWh total", num:true},
+    {key:"direct_l", label:"Data-center L", num:true},
+    {key:"grid_l", label:"Grid L (US proxy)", num:true}
+  ], resources.scenarios.map(s => ({
+    label:s.label, wh:resourceNumber(s.electricity_wh_per_query),
+    direct:resourceNumber(s.data_center_water_ml_per_query),
+    grid:resourceNumber(s.electricity_water_ml_per_query_us),
+    kwh:resourceNumber(s.electricity_kwh), direct_l:resourceNumber(s.data_center_water_l),
+    grid_l:resourceNumber(s.electricity_water_l_us)
+  })));
+  table($("providerResourceTable"), [
+    {key:"provider", label:"Publisher inferred from model"},
+    {key:"requests", label:"Requests", num:true},
+    {key:"basis", label:"Assumed intensity"},
+    {key:"kwh", label:"kWh", num:true},
+    {key:"direct_l", label:"Data-center L", num:true},
+    {key:"grid_l", label:"Grid L (US proxy)", num:true}
+  ], resources.providers.map(p => ({
+    provider:p.provider, requests:n0(p.requests), basis:"1x OpenAI mean (proxy)",
+    kwh:resourceNumber(p.electricity_kwh), direct_l:resourceNumber(p.data_center_water_l),
+    grid_l:resourceNumber(p.electricity_water_l_us)
+  })));
+  $("resourceSource").innerHTML =
+    `<a href="${esc(resources.source.url)}">${esc(resources.source.title)}</a> ` +
+    `(published ${esc(resources.source.published)}; study ${esc(resources.source.study_period)}). ` +
+    esc(resources.source.population);
+  $("resourceNote").innerHTML = resources.assumptions.map(s => `<p>${esc(s)}</p>`).join("");
 
   // --- outputs -------------------------------------------------------------
   // Full counts need a working tree, and there is exactly one of those. For

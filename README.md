@@ -7,6 +7,9 @@
 - [Use it in five minutes](#use-it-in-five-minutes)
 - [Working across more than one machine](#working-across-more-than-one-machine)
 - [A personal dashboard across repositories](#a-personal-dashboard-across-repositories)
+- [Provider compatibility](#provider-compatibility)
+- [Adding a provider](#adding-a-provider)
+- [Electricity and water estimates](#electricity-and-water-estimates)
 - [What the numbers mean](#what-the-numbers-mean)
 - [Two aggregations that look obvious and are wrong](#two-aggregations-that-look-obvious-and-are-wrong)
 - [What is retained, and what that does not establish](#what-is-retained-and-what-that-does-not-establish)
@@ -205,6 +208,247 @@ count toward the local usage total.
 Review the generated file before publishing it. A personal build can name private
 repositories, inaccessible work identities, and local workspace names, and the data
 is embedded in the HTML even if a visible row is hidden with CSS.
+
+---
+
+## Provider compatibility
+
+**GitHub Enterprise is not required.** The usage collector reads a local Copilot
+SQLite ledger, not an Enterprise analytics API. The personal dashboard's optional
+GitHub contribution lookup uses the authenticated `gh` account and its existing
+repository permissions; `usage-calc personal --no-github` skips that lookup.
+
+**Copilot remains the default provider.** Existing `build`, `personal`, `sessions`,
+`export`, `query`, `report`, and `plan` behavior is unchanged when no provider is
+selected. Other providers use an explicit capability-aware report: unavailable
+cost, duration, and tokens are `null`, never zero or an invented list price.
+
+```powershell
+usage-calc providers                         # capabilities and limitations
+usage-calc providers --json                  # machine-readable provider catalogue
+usage-calc collect                          # default: Copilot local ledger
+usage-calc build --provider claude-code      # local Claude Code transcripts
+usage-calc build --provider codex            # local Codex CLI rollout logs
+usage-calc personal --provider chatgpt --source C:\exports\chatgpt\conversations.json
+usage-calc collect --provider claude --source C:\exports\claude\conversations.json
+usage-calc collect --provider openai-api --source C:\recordings\openai.jsonl
+usage-calc collect --provider anthropic-api --source C:\recordings\anthropic.json
+usage-calc collect --provider gemini-api --source C:\recordings\gemini.jsonl
+```
+
+`collect` uses the common provider interface, including for Copilot. Non-Copilot
+`build`/`personal` commands produce the same capability-aware report as `collect`;
+they do **not** populate Copilot's billing/planning panels or join GitHub history.
+Default outputs are `usage/<provider>-data.json` and
+`usage/<provider>-dashboard.html`; `--out`, `--dashboard`, and `--root` override
+them. Provider reports are regenerated, not spliced into customized Copilot pages.
+An existing non-provider dashboard is protected from replacement unless
+`collect/build --fresh` is explicitly supplied.
+Each report selects **one provider**, not a cross-provider combined portfolio.
+Default built-in provider reports are Git-ignored because they can identify
+private sessions and workspaces.
+Input directories are scanned recursively for the adapter's JSON/JSONL formats.
+Identical record IDs are deduplicated; conflicting copies are refused.
+
+### What each provider makes available
+
+| Provider | Source / observed unit | Tokens and model | Time and cost |
+|---|---|---|---|
+| `copilot` (default) | Local SQLite ledger; model requests | Reconciled input/output, cache, reasoning, model | Request timestamp, recorded duration, ledger list-price equivalent |
+| `claude-code` | `~/.claude/projects/**/*.jsonl`; assistant API message IDs | Input/output/cache counts when recorded, model | Transcript timestamp; no per-request duration or price |
+| `codex` | `~/.codex/sessions/**/*.jsonl`; cumulative **usage deltas**, not requests | Input/output/cache/reasoning counters; model only when delta matches the current response | Snapshot timestamp; no request duration or price |
+| `chatgpt` | ChatGPT `conversations.json`; exported **assistant messages** | Model slug if exported; **no reliable token counts** | Message timestamp if exported; no duration or price |
+| `claude` | Claude web `conversations.json`; exported **assistant messages** | No reliable model/token data | Message timestamp if exported; no duration or price |
+| `openai-api` | Final Responses or Chat Completions JSON/JSONL; API responses | Native input/output, cache-read and reasoning when returned | Native timestamp; optional caller-recorded duration/cost |
+| `anthropic-api` | Final Messages JSON/JSONL; API responses | Native input/output/cache-read/cache-write; thinking not separately reported | Timestamp/duration/cost only if caller records them |
+| `gemini-api` | Final GenerateContent JSON/JSONL; API responses | Prompt/cached/candidate/thought/total counts; model version when returned | Timestamp if returned or caller-recorded; duration/cost only if recorded |
+
+Claude Code respects `CLAUDE_CONFIG_DIR`; Codex respects `CODEX_HOME`. `--source`
+overrides the default. Select Codex's `archived_sessions` directory explicitly to
+report archived sessions. For web exports, select **only** `conversations.json`,
+not a ZIP or the entire account export directory.
+
+Claude Code fragments sharing a message ID are merged as snapshots using maximum
+counters, not summed as requests. Codex repeats of the same cumulative totals are
+ignored; totals are differenced in timestamp order. Decreasing Codex counters
+produce an error instead of silently inflating usage. A first cumulative prefix
+may include earlier work and cannot automatically be attributed to the current
+model. Log schemas can change; unsupported/malformed input is reported explicitly.
+
+Web conversation exports include retained branches and tool-directed assistant
+messages. Their record counts **do not establish user-query or billable-request
+counts**, so no query-based electricity/water estimate is generated for them.
+Codex usage deltas are likewise excluded. Resource proxies apply only to identified
+model-request/API-response records and retain all the earlier benchmark caveats.
+No adapter measures provider electricity or water consumption.
+
+### Recording direct API responses
+
+These are **offline importers**, not live clients or billing APIs. They do not
+retrieve past account traffic, issue model calls, intercept traffic, or require
+credentials. Save each final, aggregated native response as JSON, a JSON array, or
+one response per JSONL line. Do not feed SSE chunks, start events, or organization
+usage summaries to these adapters. Gemini accepts REST camelCase and Python SDK
+snake_case serialization.
+
+Native responses usually do not contain price, duration, or repository identity.
+An optional recording envelope can supply that metadata:
+
+```json
+{
+  "request_id": "caller-id-if-the-response-has-no-id",
+  "timestamp": "2026-12-10T20:00:00Z",
+  "session_id": "my-session",
+  "workspace": "C:\\Dev\\my-project",
+  "repository": "owner/repository",
+  "duration_ms": 1250,
+  "cost_usd": 0.012,
+  "response": {
+    "id": "resp_example",
+    "object": "response",
+    "status": "completed",
+    "model": "gpt-5.3-codex",
+    "usage": {
+      "input_tokens": 100,
+      "output_tokens": 30,
+      "input_tokens_details": {"cached_tokens": 40},
+      "output_tokens_details": {"reasoning_tokens": 10},
+      "total_tokens": 130
+    }
+  }
+}
+```
+
+All envelope fields except `response` are optional. A response ID is required,
+either native or `request_id`; a missing ID is not guessed from response content.
+`cost_usd` is labeled **caller-recorded**, not billed or independently verified.
+Timestamps must be Unix seconds or timezone-aware ISO-8601; filesystem modification
+times and request gaps are not substituted for missing timestamps or duration.
+Missing fields remain unknown. Prompt/response bodies, conversation titles,
+credentials, and headers are discarded; workspace paths and session IDs remain
+metadata that should be reviewed before publishing.
+
+Metric coverage is explicit: `value` is a complete total only when every selected
+record provides the metric; otherwise it is `null`. `known_sum` is a subtotal over
+`known_records`, with the full record count alongside it. **Input includes cache
+reads/writes; output includes reported reasoning.** Those subset counters must not
+be added again. Anthropic's separate cache counts are included in normalized input;
+Gemini's tool-use prompt count is included in normalized input, and its thought
+count is included in normalized output. No universal tokenizer,
+pricing table, or price-to-energy conversion is invented.
+
+Source semantics:
+[OpenAI Responses](https://developers.openai.com/api/reference/resources/responses),
+[Anthropic Messages](https://platform.claude.com/docs/en/api/messages),
+[Gemini GenerateContent](https://ai.google.dev/api/generate-content),
+[Codex protocol](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs),
+[Claude Code cost tracking](https://code.claude.com/docs/en/costs), and
+[ChatGPT exports](https://help.openai.com/en/articles/7260999-how-do-i-export-my-chatgpt-history-and-data).
+Claude web exports can be requested through
+[Claude's data export settings](https://support.claude.com/en/articles/9450526-how-can-i-export-my-claude-ai-data).
+
+Compared with upstream `Ethical-Tech-CoLab/usage-calc` at `d688a91`, this checkout's
+pre-existing commit `8e37ad2` adds `usage-calc personal`: all retained sessions,
+local-worktree resolution, visible GitHub contribution history, multiple login
+selection, non-GitHub/unresolved workspaces, and deduplicated machine exports.
+Upstream already has project dashboards, multi-machine merging, time accounting,
+planning coverage, and published electricity scenarios. The personal dashboard
+is a scope/history extension, not a new provider collector.
+
+## Adding a provider
+
+Implement `UsageProvider.read(source=None)` in [the provider contract](usagecalc/providers.py)'s public
+contract and yield `UsageRecord` instances:
+
+```python
+from usagecalc.providers import UsageProvider, UsageRecord, register_provider
+
+class ExampleProvider(UsageProvider):
+    name = "example"
+    label = "Example API recordings"
+    capabilities = ("API responses", "input/output tokens")
+    limitations = ("No price or duration in this source.",)
+
+    def read(self, source=None):
+        # Replace this example with source parsing; retain metadata/counts only.
+        yield UsageRecord(
+            record_id="request-1",
+            unit="api_response",
+            model="example-model",
+            input_tokens=100,
+            output_tokens=20,
+        )
+
+register_provider(ExampleProvider())
+```
+
+In-process registration is useful for embedded callers and tests. For an installed
+plugin usable by the CLI without modifying this repository, expose the class as a
+zero-argument factory in the plugin package's `pyproject.toml`:
+
+```toml
+[project.entry-points."usagecalc.providers"]
+example = "example_usage.adapter:ExampleProvider"
+```
+
+Then use `usage-calc collect --provider example --source C:\recordings\example.json`.
+Duplicate names cannot replace built-in providers. An adapter declares potential
+capabilities and limitations; actual availability is calculated from its records.
+Use `None` for unavailable fields, stable IDs for deduplication, and a truthful unit:
+`model_request`, `api_response`, `usage_delta`, or `assistant_message`. Normalize
+cache/reasoning subsets as above, and provide `cost_kind` with any non-null cost.
+Malformed input must raise `StoreError`; never return success-shaped zero usage.
+All numeric fields are non-negative, finite values; token counters are integers.
+The report builder, resource eligibility, privacy-limited JSON, and HTML renderer
+work without provider-specific changes.
+
+## Electricity and water estimates
+
+Both Copilot dashboard commands include a `resources` JSON object and an electricity
+and water panel, based on OpenAI's
+[December 9, 2026 publication](https://openai.com/index/how-much-water-and-electricity-does-ai-use/).
+The study sampled **July 2026 ChatGPT and Codex queries**, covering just over a
+quarter of OpenAI's inference capacity:
+
+| Per-query statistic | Electricity (Wh) | Data-center water (mL) | Electricity-generation water (mL, U.S. only) |
+|---|---:|---:|---:|
+| Mean | 2.9 | 0.97 | 11 |
+| Median | 0.33 | 0.002 | 0.91 |
+| 90th percentile | 2.7 | 1.0 | 11 |
+
+For each statistic, `kWh = requests * Wh / 1000` and
+`liters = requests * mL / 1000`. For example, **1,000 requests at the published
+mean imply 2.9 kWh, 0.97 L of data-center water, and separately 11 L of
+U.S.-grid water**. These are consumption estimates, not power measurements in
+watts. The project view covers the primary session, independent of the repository
+selector; the personal view covers all retained/imported requests.
+
+**Cross-provider extrapolation is conditional:** model names are grouped into
+OpenAI, Anthropic, Google, and other/unknown publishers. Each group uses **1x the
+OpenAI mean**, answering "what if these requests had the same resource intensity
+and query mix?" No provider-specific multiplier is established by this source.
+Even OpenAI models running through Copilot are outside the measured product
+population. Publisher names do not identify the serving data center.
+
+Important limitations:
+
+- A study query includes a user request and all its steps; a ledger row is a
+  model request. The assumed **one-row/one-query mapping is not established**,
+  especially for coding agents. This can materially distort the estimate.
+- Mean-based totals assume a matching query mix. Multiplying the median or p90
+  gives scenarios, **not aggregate percentiles, bounds, or confidence intervals**.
+  The mean can exceed p90 for a heavy-tailed distribution.
+- Each metric has its own percentiles. Do not treat them as one typical query.
+- Direct water covers sampled global sites; electricity-generation water is
+  U.S.-only. **Do not add them into a global water total.**
+- The figures exclude API traffic, training, construction, and chip manufacturing.
+  They are not a lifecycle footprint, nor measured consumption of your requests.
+- Tokens, cache discounts, prices, and model size are not used as energy
+  multipliers. This source does not establish such conversions.
+
+The existing Microsoft Research electricity scenarios remain unchanged as a
+separate comparison. For a customized project page, merge template v6 to expose
+the new panel; ordinary rebuilds update data without replacing your markup.
 
 ---
 
@@ -461,6 +705,8 @@ Take the new template with `git merge-file`, not with `--fresh` — see
 | `usage-calc sessions` | List what the local store holds, with request counts |
 | `usage-calc build` | Generate the JSON payload and the dashboard |
 | `usage-calc personal` | Join every local session to visible GitHub contribution history |
+| `usage-calc providers` | List built-in/plugin provider capabilities and limitations |
+| `usage-calc collect` | Generate a nullable, coverage-aware provider report (Copilot by default) |
 | `usage-calc plan` | How much of the billed work happened on a day with a plan |
 | `usage-calc export` | Export this machine's usage for another machine to merge |
 | `usage-calc query` | What has this machine been doing lately, across all projects |
@@ -493,7 +739,9 @@ Written in the same spirit as the dashboard's own wrong-list.
    thinking from lunch.
 4. **The energy panel is an estimate stapled to a fact.** No joules are recorded
    anywhere. The two ends of its own published bracket differ by a factor of 24,
-   which is why it is never collapsed to a single number.
+   which is why it is never collapsed to a single number. The separate OpenAI
+   electricity/water panel also extrapolates rather than measures; its per-query
+   median and p90 scenarios do not bound aggregate consumption.
 5. **A machine you forgot is invisible.** The merge can only include what was
    exported. Nothing in the data can tell you that a third machine exists.
 6. **Retention beyond ten days is unestablished** — see above.

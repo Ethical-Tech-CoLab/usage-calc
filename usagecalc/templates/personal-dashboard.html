@@ -52,6 +52,16 @@
   </section>
 
   <section class="card">
+    <h2>Electricity and water: estimate, not measured</h2>
+    <p class="sub" id="resourcesub"></p>
+    <div class="scroll"><table id="resourceTable"></table></div>
+    <h3>Model-family extrapolation using the published mean</h3>
+    <div class="scroll"><table id="providerResourceTable"></table></div>
+    <p class="sub" id="resourceSource"></p>
+    <div class="note" id="resourceNote"></div>
+  </section>
+
+  <section class="card">
     <h2>Work not cleanly represented by a GitHub repository</h2>
     <p class="sub">These retained sessions were not attributable to a GitHub remote. They remain in the measured totals instead of disappearing.</p>
     <div class="scroll"><table id="local"></table></div>
@@ -115,6 +125,33 @@ table($("years"),[
 ],years.map(r=>({year:r.year,commits:n(r.commits),prs:n(r.pull_requests),issues:n(r.issues),reviews:n(r.reviews),restricted:n(r.restricted)})));
 bars($("models"),L.models.slice().sort((a,b)=>b.nano_aiu-a.nano_aiu).slice(0,12),r=>r.model,r=>r.nano_aiu,r=>money(r.usd));
 bars($("days"),L.days.rows.slice(-30),r=>date(r.date),r=>r.requests,r=>n(r.requests));
+const resources=DATA.resources;
+const resourceNumber=x=>Number(x).toLocaleString("en-US",{maximumFractionDigits:6});
+$("resourcesub").textContent=`${n(resources.requests)} requests across all retained and imported sessions, including non-GitHub workspaces. `+
+  "OpenAI's July 2026 ChatGPT/Codex query statistics are a proxy, not measurements of this workload. "+
+  "Energy is reported in Wh/kWh, not instantaneous power in watts.";
+table($("resourceTable"),[
+  {key:"label",label:"Per-query statistic / scenario"},{key:"wh",label:"Wh / query",num:true},
+  {key:"direct",label:"Data-center mL / query",num:true},{key:"grid",label:"Grid mL / query (US)",num:true},
+  {key:"kwh",label:"kWh total",num:true},{key:"direct_l",label:"Data-center L",num:true},
+  {key:"grid_l",label:"Grid L (US proxy)",num:true}
+],resources.scenarios.map(s=>({
+  label:s.label,wh:resourceNumber(s.electricity_wh_per_query),direct:resourceNumber(s.data_center_water_ml_per_query),
+  grid:resourceNumber(s.electricity_water_ml_per_query_us),kwh:resourceNumber(s.electricity_kwh),
+  direct_l:resourceNumber(s.data_center_water_l),grid_l:resourceNumber(s.electricity_water_l_us)
+})));
+table($("providerResourceTable"),[
+  {key:"provider",label:"Publisher inferred from model"},{key:"requests",label:"Requests",num:true},
+  {key:"basis",label:"Assumed intensity"},{key:"kwh",label:"kWh",num:true},
+  {key:"direct_l",label:"Data-center L",num:true},{key:"grid_l",label:"Grid L (US proxy)",num:true}
+],resources.providers.map(p=>({
+  provider:p.provider,requests:n(p.requests),basis:"1x OpenAI mean (proxy)",
+  kwh:resourceNumber(p.electricity_kwh),direct_l:resourceNumber(p.data_center_water_l),
+  grid_l:resourceNumber(p.electricity_water_l_us)
+})));
+$("resourceSource").innerHTML=`<a href="${esc(resources.source.url)}">${esc(resources.source.title)}</a> `+
+  `(published ${esc(resources.source.published)}; study ${esc(resources.source.study_period)}). `+esc(resources.source.population);
+$("resourceNote").innerHTML=resources.assumptions.map(s=>`<p>${esc(s)}</p>`).join("");
 const local=DATA.non_github;
 if(local.length)table($("local"),[
   {key:"name",label:"Workspace"},{key:"kind",label:"Classification"},{key:"sessions",label:"Sessions",num:true},

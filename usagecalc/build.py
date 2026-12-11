@@ -12,7 +12,7 @@ import os
 import shutil
 
 from .contrib import fleet, read_contributions
-from .energy import energy
+from .energy import energy, resource_consumption
 from .intervals import busy_union
 from .metrics import (CHANNELS, IDLE_CUTOFFS, active_time, counterfactual, daily,
                       group, local_zone)
@@ -37,7 +37,7 @@ MARKER = "/*USAGE*/"
 # into it for a stylesheet. It was rejected because it makes the module the
 # judge of whether a consumer's page is worth improving. The note says what
 # changed; the consumer decides whether to take it.
-TEMPLATE_VERSION = 5
+TEMPLATE_VERSION = 6
 VERSION_MARK = "usage-calc-template:"
 
 NOT_MEASURED = [
@@ -45,8 +45,11 @@ NOT_MEASURED = [
      "applies a published per-query figure to a request count. It is an "
      "estimate stapled to a fact, and the two ends of its own bracket differ "
      "by a factor of 24."],
-    ["Water and embodied carbon", "Downstream of energy, and not derivable "
-     "from it without a site-specific PUE and WUE."],
+    ["Water", "No water consumption is recorded. The resource panel applies "
+     "OpenAI's published query figures as conditional proxies, with global "
+     "data-center water separate from U.S.-only electricity-generation water."],
+    ["Embodied carbon", "Construction and hardware manufacturing are not "
+     "measured or included in the resource estimates."],
     ["What was actually paid", "The store prices tokens. A Copilot "
      "subscription bills premium requests. The two are not the same number "
      "and this data cannot bridge them."],
@@ -174,6 +177,7 @@ def build(root=None, db=None, session=None, cwd=None, config=None):
         "siblings": sibs,
         "scopes": _scopes(main_label, day_rows, fleet_data, sibs, outs),
         "energy": energy(len(events)),
+        "resources": resource_consumption(group(events, "model", "model")),
         "catalogue": offered_models({e["model"] for e in events}),
         "outputs": outs,
         "not_measured": NOT_MEASURED,

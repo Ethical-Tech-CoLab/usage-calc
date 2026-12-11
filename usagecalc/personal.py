@@ -9,6 +9,7 @@ import subprocess
 
 from .build import MARKER
 from .contrib import read_contributions
+from .energy import resource_consumption
 from .github_history import fetch_history
 from .intervals import busy_union
 from .metrics import (CHANNELS, active_time, daily, group, local_zone,
@@ -36,6 +37,9 @@ PERSONAL_NOT_MEASURED = [
      "are two overlapping observations, not a complete timesheet."],
     ["Actual bill", "Dollar values are list-price equivalents derived from the "
      "client ledger, not subscription charges or an invoice."],
+    ["Resource consumption", "Electricity and water are not measured by the "
+     "ledger. OpenAI query statistics are applied as conditional proxies, "
+     "not provider-specific or lifecycle measurements."],
     ["Value and authorship", "Requests, tokens, commits, issues, pull requests, "
      "and reviews are volume signals. They do not establish quality, value, or "
      "how much of a resulting artifact was authored by a person or a model."],
@@ -408,6 +412,7 @@ def build_personal(db=None, scan_roots=None, contrib_dirs=None,
                           .isoformat().replace("+00:00", "Z"),
         "generator": "usage-calc personal",
         "local": local,
+        "resources": resource_consumption(local["models"]),
         "github": {
             "accounts": [{
                 "login": a["login"], "name": a["name"],

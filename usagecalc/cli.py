@@ -14,7 +14,8 @@ import sys
 from . import __version__
 from .build import build as build_payload, inject, render, template_path
 from .project import CONFIG_NAME, DEFAULTS, find_root, load_config
-from .store import StoreError, list_sessions, default_db, open_snapshot
+from .providers import DEFAULT_PROVIDER
+from .store import StoreError, list_sessions, open_snapshot
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
 
@@ -66,6 +67,14 @@ def cmd_sessions(args):
 
 
 def cmd_build(args):
+    if args.provider != DEFAULT_PROVIDER:
+        if args.db is not None:
+            raise StoreError("--db is Copilot-only; use --source with other providers")
+        return cmd_collect(args)
+    if args.source is not None:
+        if args.db is not None:
+            raise StoreError("choose either --db or --source, not both")
+        args.db = args.source
     root = find_root(args.root)
     cfg = load_config(root)
     data = build_payload(root=root, db=args.db, session=args.session,
@@ -114,6 +123,15 @@ def cmd_build(args):
 def cmd_personal(args):
     from .personal import build_personal, render_personal
 
+    if args.provider != DEFAULT_PROVIDER:
+        if args.db is not None or args.contrib_dir or args.github_user or args.scan_root:
+            raise StoreError("--db, --contrib-dir, --github-user, and --scan-root "
+                             "are Copilot-personal options; other providers use --source")
+        return cmd_collect(args)
+    if args.source is not None:
+        if args.db is not None:
+            raise StoreError("choose either --db or --source, not both")
+        args.db = args.source
     root = find_root(args.root)
     scan_roots = args.scan_root or [os.path.dirname(root)]
     data = build_personal(
@@ -144,6 +162,56 @@ def cmd_personal(args):
           % len(data["non_github"]))
     print("  wrote %s" % out_json)
     print("  rendered %s" % out_html)
+    return 0
+
+
+def cmd_providers(args):
+    from .providers import get_provider, provider_names
+
+    descriptions = [get_provider(name).describe() for name in provider_names()]
+    if args.json:
+        print(json.dumps(descriptions, indent=2))
+    else:
+        for info in descriptions:
+            print("%s%s: %s" % (
+                info["name"], " (default)" if info["name"] == DEFAULT_PROVIDER else "",
+                info["label"]))
+            print("  available: " + "; ".join(info["capabilities"]))
+            for note in info["limitations"]:
+                print("  limitation: " + note)
+    return 0
+
+
+def cmd_collect(args):
+    from .provider_report import (PROVIDER_TEMPLATE_MARKER, build_provider_report,
+                                  render_provider_report)
+
+    root = find_root(args.root)
+    data = build_provider_report(
+        provider=args.provider, source=args.source,
+        session=getattr(args, "session", None), cwd=getattr(args, "cwd", None))
+    stem = args.provider
+    out_json = args.out or os.path.join(root, "usage", stem + "-data.json")
+    out_html = args.dashboard or os.path.join(root, "usage", stem + "-dashboard.html")
+    if (not getattr(args, "no_html", False) and os.path.exists(out_html)
+            and not getattr(args, "fresh", False)):
+        with open(out_html, encoding="utf-8") as fh:
+            if PROVIDER_TEMPLATE_MARKER not in fh.read(512):
+                raise StoreError("refusing to overwrite a non-provider dashboard; "
+                                 "choose another --dashboard or explicitly use "
+                                 "collect/build --fresh")
+    os.makedirs(os.path.dirname(os.path.abspath(out_json)), exist_ok=True)
+    with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, indent=1, allow_nan=False)
+        fh.write("\n")
+    print("%s: %d records; no GitHub contribution lookup" %
+          (data["provider"]["label"], data["totals"]["records"]))
+    print("  units: " + ", ".join("%s %s" % (v, k)
+                                   for k, v in data["totals"]["units"].items()))
+    print("  wrote %s" % out_json)
+    if not getattr(args, "no_html", False):
+        render_provider_report(data, out_html)
+        print("  rendered %s" % out_html)
     return 0
 
 
@@ -277,8 +345,27 @@ def main(argv=None):
     p.add_argument("--db", default=None)
     p.set_defaults(fn=cmd_sessions)
 
+    p = sub.add_parser("providers", help="list provider capabilities and limitations")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_providers)
+
+    p = sub.add_parser("collect", help="build a capability-aware provider usage report")
+    p.add_argument("--root")
+    p.add_argument("--provider", default=DEFAULT_PROVIDER)
+    p.add_argument("--source", help="local file or directory; Copilot uses its local DB by default")
+    p.add_argument("--session")
+    p.add_argument("--cwd")
+    p.add_argument("--out")
+    p.add_argument("--dashboard")
+    p.add_argument("--no-html", action="store_true")
+    p.add_argument("--fresh", action="store_true",
+                   help="allow replacing an existing non-provider dashboard")
+    p.set_defaults(fn=cmd_collect)
+
     p = sub.add_parser("build", help="generate the data and the dashboard")
     p.add_argument("--root")
+    p.add_argument("--provider", default=DEFAULT_PROVIDER)
+    p.add_argument("--source", help="provider source file/directory; --db remains Copilot-only")
     p.add_argument("--db", default=None)
     p.add_argument("--session", help="read a specific session id")
     p.add_argument("--cwd", help="read the session recorded for this directory")
@@ -294,6 +381,8 @@ def main(argv=None):
         "personal",
         help="build an all-repository dashboard for the current user")
     p.add_argument("--root")
+    p.add_argument("--provider", default=DEFAULT_PROVIDER)
+    p.add_argument("--source", help="provider source file/directory; --db remains Copilot-only")
     p.add_argument("--db", default=None)
     p.add_argument("--scan-root", action="append",
                    help="local root to scan for Git worktrees; repeatable")
@@ -335,8 +424,6 @@ def main(argv=None):
     p.set_defaults(fn=cmd_plan)
 
     args = ap.parse_args(argv)
-    if getattr(args, "db", None) is None and hasattr(args, "db"):
-        args.db = default_db()
     try:
         return args.fn(args)
     except StoreError as e:

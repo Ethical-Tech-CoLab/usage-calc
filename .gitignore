@@ -6,3 +6,10 @@ build/
 .venv/
 /usage/personal-data.json
 /usage/personal-dashboard.html
+/usage/copilot-*
+/usage/claude-*
+/usage/codex-*
+/usage/chatgpt-*
+/usage/openai-api-*
+/usage/anthropic-api-*
+/usage/gemini-api-*
